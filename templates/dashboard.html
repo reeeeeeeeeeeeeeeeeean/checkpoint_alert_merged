@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Checkpoint Alert{% endblock %}
+{% block content %}
+
+<div class="dashboard-banner slideshow">
+  <input type="radio" name="hero-slide" id="hero-slide-1" checked aria-label="Show first image">
+  <input type="radio" name="hero-slide" id="hero-slide-2" aria-label="Show second image">
+  <div class="hero-slides">
+    <div class="hero-slide slide-one"></div>
+    <div class="hero-slide slide-two"></div>
+  </div>
+  <div class="slideshow-dots" aria-label="Choose banner image">
+    <label for="hero-slide-1" aria-label="Show first image"></label>
+    <label for="hero-slide-2" aria-label="Show second image"></label>
+  </div>
+</div>
+
+<header class="dashboard-header">
+  <div>
+    <p class="eyebrow">Operations overview</p>
+    <h1>Dashboard</h1>
+  </div>
+  <div class="header-status">
+    <span class="status-dot" aria-hidden="true"></span>
+    <span>Network monitoring</span>
+  </div>
+</header>
+
+<div class="stats dashboard-stats">
+  <article class="stat">
+    <span class="stat-label">Intersections</span>
+    <span class="num">{{ intersection_total }}</span>
+  </article>
+  <article class="stat">
+    <span class="stat-label">Roads</span>
+    <span class="num">{{ road_total }}</span>
+  </article>
+  <article class="stat">
+    <span class="stat-label">Checkpoint reports</span>
+    <span class="num">{{ report_total }}</span>
+  </article>
+  <article class="stat">
+    <span class="stat-label">Active checkpoints</span>
+    <span class="num">{{ active_total }}</span>
+  </article>
+</div>
+
+<section class="active-checkpoints">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">Live report</p>
+      <h2>Active checkpoints</h2>
+    </div>
+  </div>
+  {% if active_reports %}
+  <div class="table-wrap"><table>
+    <tr><th>Road</th><th>Description</th><th class="numeric-cell">Delay</th><th>Reported</th></tr>
+    {% for r in active_reports %}
+    <tr><td>{{ r.road_label }}</td><td>{{ r.description }}</td><td><span class="delay-value"><span class="number">{{ r.delay_minutes }}</span><span class="unit">min</span></span></td><td>{{ r.reported_at }}</td></tr>
+    {% endfor %}
+  </table></div>
+  {% else %}
+  <p class="empty">No active checkpoints. Add a report on the Checkpoints page, or load the sample data below.</p>
+  {% endif %}
+</section>
+
+<section class="sample-section">
+  <div>
+    <p class="eyebrow">Test configuration</p>
+    <h2>Sample data</h2>
+  </div>
+  <p>Replace everything with a small simulated road network. This erases all current roads, intersections and reports.</p>
+  <form method="post" action="{{ url_for('load_sample') }}" onsubmit="return confirm('This will erase all current data and load the sample data. Continue?')">
+    <button class="btn">Load sample data</button>
+  </form>
+</section>
+
+<div class="dashboard-footer-halftone" aria-hidden="true"></div>
+{% endblock %}

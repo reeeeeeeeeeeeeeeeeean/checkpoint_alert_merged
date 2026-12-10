@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Edit road - Checkpoint Alert{% endblock %}
+{% block content %}
+<h1>Edit road</h1>
+{% set start_val = request.form.get('start_id', road.start_id)|int %}
+{% set end_val = request.form.get('end_id', road.end_id)|int %}
+<form method="post" class="form-col">
+  <label>From
+    <select name="start_id">{% for i in intersections %}<option value="{{ i.id }}" {{ 'selected' if i.id == start_val }}>{{ i.name }}</option>{% endfor %}</select>
+  </label>
+  <label>To
+    <select name="end_id">{% for i in intersections %}<option value="{{ i.id }}" {{ 'selected' if i.id == end_val }}>{{ i.name }}</option>{% endfor %}</select>
+  </label>
+  <label>Distance (km) <input type="number" name="distance_km" step="0.1" min="0.1" value="{{ request.form.get('distance_km', road.distance_km) }}" required></label>
+  <label class="check"><input type="checkbox" name="one_way" {{ 'checked' if (request.form.get('one_way') if request.method == 'POST' else road.one_way) }}> One-way (From to To only)</label>
+  <div><button class="btn">Save changes</button> <a class="btn secondary" href="{{ url_for('roads_page') }}">Cancel</a></div>
+</form>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Edit intersection - Checkpoint Alert{% endblock %}
+{% block content %}
+<h1>Edit intersection</h1>
+<form method="post" class="form-col">
+  <label>Name <input type="text" name="name" maxlength="80" value="{{ request.form.get('name', intersection.name) }}" required></label>
+  <label>Description <input type="text" name="description" maxlength="200" value="{{ request.form.get('description', intersection.description) }}"></label>
+  <div><button class="btn">Save changes</button> <a class="btn secondary" href="{{ url_for('roads_page') }}">Cancel</a></div>
+</form>
+{% endblock %}

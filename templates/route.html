@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Route assistance - Checkpoint Alert{% endblock %}
+{% block content %}
+<h1>Route assistance</h1>
+<p>Finds the <strong>fastest</strong> route between two intersections (Dijkstra's algorithm with a min-heap). Travel time is the distance at an assumed {{ speed }} km/h plus the delay of every active checkpoint on the road.</p>
+
+{% if intersections|length >= 2 %}
+<form method="get" class="form-row">
+  <label>Start
+    <select name="start_id">{% for i in intersections %}<option value="{{ i.id }}" {{ 'selected' if i.id == start_id }}>{{ i.name }}</option>{% endfor %}</select>
+  </label>
+  <label>Destination
+    <select name="end_id">{% for i in intersections %}<option value="{{ i.id }}" {{ 'selected' if i.id == end_id }}>{{ i.name }}</option>{% endfor %}</select>
+  </label>
+  <button class="btn">Find fastest route</button>
+</form>
+{% else %}
+<p class="empty">Add at least two intersections on the Roads page to use route assistance.</p>
+{% endif %}
+
+{% if message %}<div class="flash error">{{ message }}</div>{% endif %}
+
+{% if steps %}
+<section>
+  <h2 class="numeric-value"><span>Fastest route:</span><span class="number">{{ total_minutes }}</span><span class="unit">min</span></h2>
+  <p class="route-summary">
+    <span class="numeric-value"><span class="number">{{ steps|length }}</span><span class="unit">road{{ 's' if steps|length != 1 }}</span></span>
+    <span class="summary-separator">&middot;</span>
+    <span class="numeric-value"><span class="number">{{ total_km }}</span><span class="unit">km</span></span>
+    <span class="summary-separator">&middot;</span>
+    <span>driving</span>
+    <span class="numeric-value"><span class="number">{{ drive_minutes }}</span><span class="unit">min</span></span>
+    {% if delay_minutes %}<span class="summary-separator">&middot;</span><span>checkpoint delay</span><span class="numeric-value"><span class="number">{{ delay_minutes }}</span><span class="unit">min</span></span>{% else %}<span class="summary-separator">&middot;</span><span>no active checkpoints on this route</span>{% endif %}
+  </p>
+  <div class="table-wrap"><table>
+    <tr><th class="route-step">Step</th><th>From</th><th>To</th><th class="numeric-cell">Distance</th><th class="numeric-cell">Driving time</th><th>Active checkpoints</th></tr>
+    {% for s in steps %}
+    <tr>
+      <td class="route-step">{{ loop.index }}</td><td>{{ s.from }}</td><td>{{ s.to }}</td><td class="numeric-cell"><span class="numeric-value"><span class="number">{{ s.km }}</span><span class="unit">km</span></span></td><td class="numeric-cell"><span class="numeric-value"><span class="number">{{ s.drive }}</span><span class="unit">min</span></span></td>
+      <td>{% if s.checkpoints %}{% for c in s.checkpoints %}{{ c.description }} (<span class="numeric-value"><span class="number">{{ c.delay_minutes }}</span><span class="unit">min</span></span>){% if not loop.last %}<br>{% endif %}{% endfor %}{% else %}None{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+</section>
+{% endif %}
+{% endblock %}

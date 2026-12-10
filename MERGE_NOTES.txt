@@ -1,0 +1,7 @@
+Checkpoint Alert merged UI
+
+- Backend and database files are preserved from your stage 2 project.
+- Paula's sidebar base template and page templates are used.
+- Your dashboard slideshow and two banner images are preserved.
+- Paula's dark operations UI stylesheet is retained and extended for the slideshow, footer halftone, and small screens.
+- The virtual environment and Python cache files are excluded; install dependencies using requirements.txt if needed.

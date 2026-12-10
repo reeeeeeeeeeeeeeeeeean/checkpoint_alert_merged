@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Edit report - Checkpoint Alert{% endblock %}
+{% block content %}
+<h1>Edit checkpoint report</h1>
+{% set road_val = request.form.get('road_id', report.road_id)|int %}
+{% set status_val = request.form.get('status', report.status) %}
+<form method="post" class="form-col">
+  <label>Road
+    <select name="road_id">{% for r in roads %}<option value="{{ r.id }}" {{ 'selected' if r.id == road_val }}>{{ labels[r.id] }}</option>{% endfor %}</select>
+  </label>
+  <label>Description <input type="text" name="description" maxlength="200" value="{{ request.form.get('description', report.description) }}" required></label>
+  <label>Delay (minutes) <input type="number" name="delay_minutes" min="0" max="600" value="{{ request.form.get('delay_minutes', report.delay_minutes) }}"></label>
+  <label>Status
+    <select name="status">{% for s in statuses %}<option {{ 'selected' if s == status_val }}>{{ s }}</option>{% endfor %}</select>
+  </label>
+  <div><button class="btn">Save changes</button> <a class="btn secondary" href="{{ url_for('checkpoints_page') }}">Cancel</a></div>
+</form>
+{% endblock %}

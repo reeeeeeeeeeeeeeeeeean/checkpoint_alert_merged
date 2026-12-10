@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Checkpoints - Checkpoint Alert{% endblock %}
+{% block content %}
+<h1>Checkpoint reports</h1>
+
+<section>
+  {% if reports %}
+  <div class="table-wrap"><table>
+    <tr><th class="numeric-id">ID</th><th>Road</th><th>Description</th><th class="numeric-cell">Delay</th><th>Status</th><th>Reported</th><th>Actions</th></tr>
+    {% for r in reports %}
+    <tr>
+      <td class="numeric-id">{{ r.id }}</td><td>{{ r.road_label }}</td><td>{{ r.description }}</td>
+      <td class="numeric-cell"><span class="numeric-value"><span class="number">{{ r.delay_minutes }}</span><span class="unit">min</span></span></td>
+      <td><span class="badge {{ r.status|lower }}">{{ r.status }}</span></td>
+      <td>{{ r.reported_at }}</td>
+      <td class="actions">
+        <a class="btn small" href="{{ url_for('edit_checkpoint', report_id=r.id) }}">Edit</a>
+        <form method="post" action="{{ url_for('delete_checkpoint', report_id=r.id) }}" onsubmit="return confirm('Delete this checkpoint report?')">
+          <button class="btn small danger">Delete</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% else %}
+  <p class="empty">No checkpoint reports yet.{% if roads %} Add one below.{% endif %}</p>
+  {% endif %}
+</section>
+
+<section>
+  <h2>Add a report</h2>
+  {% if roads %}
+  <form method="post" action="{{ url_for('add_checkpoint') }}" class="form-row">
+    <label>Road
+      <select name="road_id" required>{% for r in roads %}<option value="{{ r.id }}">{{ labels[r.id] }}</option>{% endfor %}</select>
+    </label>
+    <label>Description <input type="text" name="description" maxlength="200" required></label>
+    <label>Delay (minutes) <input type="number" name="delay_minutes" min="0" max="600" value="0"></label>
+    <label>Status
+      <select name="status">{% for s in statuses %}<option>{{ s }}</option>{% endfor %}</select>
+    </label>
+    <button class="btn">Add report</button>
+  </form>
+  {% else %}
+  <p class="empty">Reports belong to a road. Add roads on the Roads page first.</p>
+  {% endif %}
+</section>
+{% endblock %}
