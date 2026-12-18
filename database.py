@@ -2,6 +2,7 @@
 """database.py - everything that talks to SQLite lives here."""
 import os
 import sqlite3
+import shutil
 from datetime import datetime
 
 DB_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "checkpoint_alert.db")
@@ -68,6 +69,9 @@ def init_db():
 
     conn.commit()
     conn.close()
+
+    # Add newly researched locations without deleting or resetting saved data.
+    add_bagbaguin_bocaue_intersections()
 
 
 # ---------------- intersections ----------------
@@ -252,24 +256,30 @@ def delete_report(report_id):
 
 # ---------------- sample data ----------------
 
+def create_database_backup():
+    """Create a timestamped copy before the sample network is changed."""
+    if not os.path.exists(DB_FILE):
+        return None
+
+    backup_dir = os.path.join(os.path.dirname(DB_FILE), "backups")
+    os.makedirs(backup_dir, exist_ok=True)
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+    backup_path = os.path.join(backup_dir, f"checkpoint_alert_{timestamp}.db")
+    shutil.copy2(DB_FILE, backup_path)
+    print(f"Database backup created: {backup_path}")
+    return backup_path
+
+
 def load_sample_data():
+    """Safely add missing sample intersections and roads without deleting user data.
+
+    Despite the legacy function name, this no longer resets the database and
+    never inserts simulated checkpoint reports. It is safe to run repeatedly.
     """
-    Reset the database, rebuild the complete sample road network,
-    and insert simulated checkpoint reports for demonstration.
-    """
+    create_database_backup()
 
-    conn = get_connection()
-
-    # Clear old records before rebuilding the sample database.
-    conn.execute("DELETE FROM reports")
-    conn.execute("DELETE FROM roads")
-    conn.execute("DELETE FROM intersections")
-    conn.execute("DELETE FROM sqlite_sequence")
-
-    ids = {}
-
-    # Original sample intersections.
-    names = [
+    # Keep the original reference locations available, adding only missing ones.
+    original_locations = [
         "PUP Santa Maria Gate",
         "Pulong Buhangin Junction",
         "Santa Maria Town Proper",
@@ -277,189 +287,170 @@ def load_sample_data():
         "Bocaue Exit",
         "Bocaue Town Proper",
         "Marilao Interchange",
-        "Meycauayan Terminal"
+        "Meycauayan Terminal",
     ]
+    for name in original_locations:
+        get_or_create_intersection(name)
 
-    for name in names:
-        ids[name] = conn.execute(
-            "INSERT INTO intersections (name, description) VALUES (?, ?)",
-            (name, "Simulated location")
-        ).lastrowid
-
-    # Original sample roads.
-    # Removed the incorrect direct Pulong Buhangin-Santa Maria connection.
-    roads = []
-
-    for start, end, km, one_way in roads:
-        conn.execute(
-            """
-            INSERT INTO roads (start_id, end_id, distance_km, one_way)
-            VALUES (?, ?, ?, ?)
-            """,
-            (ids[start], ids[end], km, one_way)
-        )
-
-    conn.commit()
-    conn.close()
-
-    # Rebuild the expanded Santa Maria road network.
+    # Both functions are additive: existing roads and intersections are reused.
     add_santa_maria_roads()
+    add_bagbaguin_bocaue_intersections()
+
+    # Fill descriptions only where they are blank or still the old default.
     update_intersection_descriptions()
 
-    # Each report is attached to a road using its intersection names.
-    sample_reports = [
-        (
-            "PUP Santa Maria Gate",
-            "Pulong Buhangin Junction",
-            "SIMULATED DEMO: Temporary checkpoint report for testing.",
-            10,
-            "Active"
-        ),
-        (
-            "Pulong Buhangin Junction",
-            "KM 37",
-            "SIMULATED DEMO: Traffic inspection report, moderate delay.",
-            15,
-            "Active"
-        ),
-        (
-            "KM 37",
-            "Caypombo",
-            "SIMULATED DEMO: Road monitoring report for route testing.",
-            5,
-            "Active"
-        ),
-        (
-            "Caypombo",
-            "Guyong",
-            "SIMULATED DEMO: Checkpoint report with estimated traffic delay.",
-            12,
-            "Active"
-        ),
-        (
-            "Guyong",
-            "Santa Maria Town Proper",
-            "SIMULATED DEMO: Temporary traffic monitoring report.",
-            8,
-            "Active"
-        ),
-        (
-            "Catmon",
-            "Pamahalaang Barangay Bulac",
-            "SIMULATED DEMO: Checkpoint activity report for testing.",
-            10,
-            "Active"
-        ),
-        (
-            "Bulac Chapel",
-            "Pamahalaang Barangay Bulac",
-            "SIMULATED DEMO: Inspection report, traffic moving slowly.",
-            15,
-            "Active"
-        ),
-        (
-            "Pamahalaang Barangay Bulac",
-            "Kanto Kaylawig",
-            "SIMULATED DEMO: Temporary road monitoring report.",
-            5,
-            "Active"
-        ),
-        (
-            "Kanto Kaylawig",
-            "Ramcar",
-            "SIMULATED DEMO: Checkpoint report with moderate delay.",
-            20,
-            "Active"
-        ),
-        (
-            "Ramcar",
-            "Binayuyo",
-            "SIMULATED DEMO: Traffic inspection report for demonstration.",
-            10,
-            "Active"
-        ),
-        (
-            "Catmon Bridge",
-            "San Jose Patag",
-            "SIMULATED DEMO: Temporary checkpoint report.",
-            15,
-            "Active"
-        ),
-        (
-            "San Jose Patag",
-            "Dr. Cabuco Hospital",
-            "SIMULATED DEMO: Road monitoring report for testing.",
-            5,
-            "Active"
-        ),
-        (
-            "Dr. Cabuco Hospital",
-            "Burgundy Homes",
-            "SIMULATED DEMO: Previous checkpoint report, now cleared.",
-            0,
-            "Cleared"
-        ),
-        (
-            "Balasing",
-            "San Jose Patag",
-            "SIMULATED DEMO: Previous traffic inspection, now cleared.",
-            0,
-            "Cleared"
-        )
+    # Remove only the old generic demo rows from the previous sample dataset.
+    # User-created reports (which do not carry this reserved marker) remain intact.
+    conn = get_connection()
+    removed_demo_rows = conn.execute(
+        "DELETE FROM reports WHERE description LIKE 'SIMULATED DEMO:%'"
+    ).rowcount
+    conn.commit()
+    conn.close()
+    if removed_demo_rows:
+        print(f"Replaced {removed_demo_rows} old generic demo reports.")
+
+    # Add the four requested demonstration reports using the exact report
+    # categories supported by app.py. Existing user reports are never replaced.
+    add_sample_checkpoint_reports()
+
+    print("Sample road network and demonstration reports integrated safely.")
+    print("Existing roads, intersections, checkpoint reports, and custom descriptions were preserved.")
+
+
+
+def add_sample_checkpoint_reports():
+    """Insert the four requested sample reports once, using valid report types.
+
+    These are clearly marked demonstration entries, not verified live incidents.
+    The function resolves each report to an existing road segment and skips an
+    entry if an Active report with the same road and title already exists.
+    """
+    samples = [
+        {
+            "start": "Kanto Pa-Linawan",
+            "end": "Bulac Chapel",
+            "title": "Checkpoint",
+            "description": "Sample checkpoint report near Kanto Pa-Linawan. Demonstration entry only; current checkpoint activity has not been verified.",
+            "delay": 4,
+        },
+        {
+            "start": "Catmon Bridge",
+            "end": "San Jose Patag",
+            "title": "Checkpoint",
+            "description": "Sample checkpoint report along the San Jose Patag approach. Demonstration entry only; current checkpoint activity has not been verified.",
+            "delay": 5,
+        },
+        {
+            "start": "Guyong",
+            "end": "Santa Maria Town Proper",
+            "title": "Road Repair",
+            "description": "Sample road repair report on the Guyong route toward Santa Maria. Demonstration entry only; no active work zone has been verified.",
+            "delay": 12,
+        },
+        {
+            "start": "Burgundy Homes",
+            "end": "Santa Maria Town Proper",
+            "title": "Traffic Enforcement",
+            "description": "Sample traffic patrol report near Santa Maria Town Proper. Demonstration entry only; no live patrol deployment has been verified.",
+            "delay": 2,
+        },
     ]
 
     conn = get_connection()
-    reported_at = datetime.now().strftime("%Y-%m-%d %H:%M")
-
-    inserted_count = 0
-
-    for start_name, end_name, description, delay, status in sample_reports:
-
+    inserted = 0
+    for item in samples:
         road = conn.execute(
-            """
-            SELECT r.id
-            FROM roads r
-            JOIN intersections s ON r.start_id = s.id
-            JOIN intersections e ON r.end_id = e.id
-            WHERE
-                (s.name = ? AND e.name = ?)
-                OR
-                (s.name = ? AND e.name = ?)
-            LIMIT 1
-            """,
-            (start_name, end_name, end_name, start_name)
+            """SELECT r.id FROM roads r
+               JOIN intersections s ON s.id = r.start_id
+               JOIN intersections e ON e.id = r.end_id
+               WHERE (lower(s.name) = lower(?) AND lower(e.name) = lower(?))
+                  OR (lower(s.name) = lower(?) AND lower(e.name) = lower(?))
+               ORDER BY r.id LIMIT 1""",
+            (item["start"], item["end"], item["end"], item["start"])
         ).fetchone()
-
         if road is None:
-            print(
-                f"WARNING: Sample report road not found: "
-                f"{start_name} - {end_name}"
-            )
+            print(f"Skipped sample report; road not found: {item['start']} - {item['end']}")
+            continue
+
+        already_exists = conn.execute(
+            """SELECT id, description FROM reports
+               WHERE road_id = ? AND title = ? AND status = 'Active'
+               ORDER BY id LIMIT 1""",
+            (road["id"], item["title"])
+        ).fetchone()
+        if already_exists:
+            # Refresh only the old generic demo placeholder. Never overwrite a
+            # user-written report, even if it is on the same road and category.
+            if (already_exists["description"] or "").startswith("SIMULATED DEMO:"):
+                conn.execute(
+                    """UPDATE reports SET description = ?, delay_minutes = ?
+                       WHERE id = ?""",
+                    (item["description"], item["delay"], already_exists["id"])
+                )
             continue
 
         conn.execute(
-            """
-            INSERT INTO reports
-            (road_id, description, delay_minutes, status, reported_at)
-            VALUES (?, ?, ?, ?, ?)
-            """,
-            (
-                road["id"],
-                description,
-                delay,
-                status,
-                reported_at
-            )
+            """INSERT INTO reports
+               (road_id, title, description, delay_minutes, status, reported_at)
+               VALUES (?, ?, ?, ?, 'Active', ?)""",
+            (road["id"], item["title"], item["description"], item["delay"],
+             datetime.now().strftime("%Y-%m-%d %H:%M"))
         )
-
-        inserted_count += 1
+        inserted += 1
 
     conn.commit()
     conn.close()
+    print(f"Added {inserted} new sample checkpoint reports.")
 
-    print("Complete Santa Maria sample road network rebuilt.")
-    print(f"{inserted_count} simulated checkpoint reports inserted.")
-    print("Sample checkpoint reports include Active and Cleared statuses.")
+def add_bagbaguin_bocaue_intersections():
+    """
+    Add the missing Bagbaguin / San Gabriel / Ciudad de Victoria locations.
+
+    This is intentionally an intersections-only update. Road edges are not
+    created here because reliable segment-by-segment distances have not yet
+    been verified. Existing intersections, roads, and reports are preserved.
+    Safe to run repeatedly.
+    """
+
+    new_locations = {
+        "Philippine Arena / Ciudad de Victoria":
+            "Philippine Arena and Ciudad de Victoria complex in Barangay Turo, Bocaue, Bulacan. This is a separate destination branch, not the same node as Bocaue Exit or Bocaue Town Proper.",
+        "Ciudad de Victoria Interchange":
+            "Road junction serving the Ciudad de Victoria and Philippine Arena access road, connecting toward the Santa Maria Bypass corridor. Exact junction pin should be checked against the final map alignment.",
+        "Santo Tomas":
+            "Barangay Santo Tomas, Santa Maria, Bulacan, along the Santa Maria Bypass corridor toward Bagbaguin.",
+        "Bagbaguin":
+            "Barangay Bagbaguin, Santa Maria, Bulacan, along the Santa Maria Bypass corridor.",
+        "San Gabriel":
+            "Barangay San Gabriel, Santa Maria, Bulacan, along the bypass corridor connecting Bagbaguin toward the town proper.",
+    }
+
+    conn = get_connection()
+    inserted = 0
+    for name, description in new_locations.items():
+        cursor = conn.execute(
+            "INSERT OR IGNORE INTO intersections (name, description) VALUES (?, ?)",
+            (name, description)
+        )
+        if cursor.rowcount == 1:
+            inserted += 1
+        else:
+            # Fill only empty/default descriptions; preserve user-edited text.
+            conn.execute(
+                """
+                UPDATE intersections
+                SET description = ?
+                WHERE lower(name) = lower(?)
+                  AND (description IS NULL OR trim(description) = ''
+                       OR description = 'Simulated location')
+                """,
+                (description, name)
+            )
+
+    conn.commit()
+    conn.close()
+    print(f"Bagbaguin / Bocaue branch locations ready ({inserted} new intersections).")
 
 
 def add_santa_maria_roads():
@@ -648,7 +639,13 @@ def update_intersection_descriptions():
 
     for name, description in descriptions.items():
         run_change(
-            "UPDATE intersections SET description = ? WHERE name = ?",
+            """
+            UPDATE intersections
+            SET description = ?
+            WHERE name = ?
+              AND (description IS NULL OR trim(description) = ''
+                   OR description = 'Simulated location')
+            """,
             (description, name)
         )
 

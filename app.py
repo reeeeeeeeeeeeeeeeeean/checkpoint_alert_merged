@@ -226,7 +226,7 @@ def contact_page():
 def load_sample():
     database.load_sample_data()
     initialize_structures()
-    flash("Ready to ride the road with you, Master", "success! hehe")
+    flash("Sample road network and four demonstration reports integrated. Existing reports and custom data were preserved.", "success")
     return redirect(url_for("dashboard"))
 
 

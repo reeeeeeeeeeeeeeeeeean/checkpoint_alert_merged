@@ -2332,3 +2332,52 @@ a.btn.small:visited {
     max-height: 260px;
   }
 }
+
+
+/* FLASH NOTIFICATIONS — matches templates/base.html (.flash-message) */
+.flash-message {
+  position: relative;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  width: min(100%, 760px);
+  margin: 0 auto 1rem;
+  padding: .9rem 1.1rem;
+  border: 1px solid rgba(120, 170, 220, .35);
+  border-radius: 12px;
+  background: rgba(13, 31, 52, .94);
+  color: #eaf3ff;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .24);
+  font-size: .94rem;
+  font-weight: 600;
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity .35s ease, transform .35s ease;
+}
+.flash-message.success {
+  border-color: rgba(66, 214, 160, .55);
+  background: rgba(10, 54, 48, .96);
+}
+.flash-message.error, .flash-message.danger {
+  border-color: rgba(255, 100, 117, .6);
+  background: rgba(65, 22, 34, .96);
+}
+.flash-message.warning {
+  border-color: rgba(255, 190, 90, .6);
+  background: rgba(65, 45, 18, .96);
+}
+.flash-message.info {
+  border-color: rgba(112, 181, 255, .55);
+}
+.flash-message.fade-out {
+  opacity: 0;
+  transform: translateY(-8px);
+  pointer-events: none;
+}
+/* Backward compatibility for any older template using .flash */
+.flash {
+  position: relative;
+  z-index: 1000;
+  margin: 0 auto 1rem;
+}

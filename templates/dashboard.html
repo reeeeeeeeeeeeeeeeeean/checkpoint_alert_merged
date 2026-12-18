@@ -60,17 +60,18 @@
     {% endfor %}
   </table></div>
   {% else %}
-  <p class="empty">No active checkpoints. Add a report on the Checkpoints page, or load the sample data below.</p>
+  <p class="empty">No active reports yet. Add a report on the Checkpoints page, or add the demonstration network below.</p>
   {% endif %}
 </section>
 
 <section class="sample-section">
   <div>
-    <p class="eyebrow">Test configuration</p>
-    <h2>Sample data</h2>
+    <p class="eyebrow">Road network tools</p>
+    <h2>Sample road network &amp; reports</h2>
   </div>
-  <p>Add or update the sample road network and demonstration reports. Existing custom roads, intersections, and reports are preserved.</p>
-  <form method="post" action="{{ url_for('load_sample') }}">
+  <p>Add missing sample intersections and road connections, plus four demonstration reports for Kanto Pa-Linawan, San Jose Patag, Guyong, and Santa Maria Town Proper. Existing roads, intersections, reports, and custom descriptions will be preserved. Demonstration reports are not verified live incidents.</p>
+  <form method="post" action="{{ url_for('load_sample') }}"
+      onsubmit="return confirm('Add or update the sample network and reports?');">
     <button class="btn">Add / Update Sample Network &amp; Reports</button>
   </form>
 </section>
