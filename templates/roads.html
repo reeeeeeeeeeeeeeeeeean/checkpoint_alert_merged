@@ -1,70 +1,225 @@
+
 {% extends "base.html" %}
 {% block title %}Roads - Checkpoint Alert{% endblock %}
 {% block content %}
+
 <h1>Roads and intersections</h1>
 
 <section>
   <h2>Intersections</h2>
+
   {% if intersections %}
-  <div class="table-wrap"><table>
-    <tr><th>ID</th><th>Name</th><th>Description</th><th>Actions</th></tr>
-    {% for i in intersections %}
-    <tr>
-      <td class="numeric-id">{{ i.id }}</td><td>{{ i.name }}</td><td>{{ i.description }}</td>
-      <td class="actions">
-        <a class="btn small" href="{{ url_for('edit_intersection', intersection_id=i.id) }}">Edit</a>
-        <form method="post" action="{{ url_for('delete_intersection', intersection_id=i.id) }}" onsubmit="return confirm('Delete this intersection?')">
-          <button class="btn small danger">Delete</button>
-        </form>
-      </td>
-    </tr>
-    {% endfor %}
-  </table></div>
+  <div class="table-wrap">
+    <table>
+      <tr>
+        <th>ID</th>
+        <th>Name</th>
+        <th>Description</th>
+        <th>Actions</th>
+      </tr>
+
+      {% for i in intersections %}
+      <tr>
+        <td class="numeric-id">{{ i.id }}</td>
+        <td>{{ i.name }}</td>
+        <td>{{ i.description }}</td>
+        <td class="actions">
+          <a class="btn small" href="{{ url_for('edit_intersection', intersection_id=i.id) }}">Edit</a>
+
+          <form method="post"
+                action="{{ url_for('delete_intersection', intersection_id=i.id) }}"
+                onsubmit="return confirm('Delete this intersection?')">
+            <button class="btn small danger">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
   {% else %}
   <p class="empty">No intersections yet. Add one below.</p>
   {% endif %}
 
-  <form method="post" action="{{ url_for('add_intersection') }}" class="form-row">
-    <label>Name <input type="text" name="name" maxlength="80" required></label>
-    <label>Description (optional) <input type="text" name="description" maxlength="200"></label>
+  <form method="post"
+        action="{{ url_for('add_intersection') }}"
+        class="form-row">
+    <label>
+      Name
+      <input type="text" name="name" maxlength="80" required>
+    </label>
+
+    <label>
+      Description (optional)
+      <input type="text" name="description" maxlength="200">
+    </label>
+
     <button class="btn">Add intersection</button>
   </form>
 </section>
 
 <section>
   <h2>Roads</h2>
+
   {% if roads %}
-  <div class="table-wrap"><table>
-    <tr><th class="numeric-id">ID</th><th>Road</th><th class="numeric-cell">Distance</th><th>Direction</th><th>Actions</th></tr>
-    {% for r in roads %}
-    <tr>
-      <td class="numeric-id">{{ r.id }}</td><td>{{ labels[r.id] }}</td><td class="numeric-cell"><span class="numeric-value"><span class="number">{{ r.distance_km }}</span><span class="unit">km</span></span></td>
-      <td>{{ 'One-way' if r.one_way else 'Two-way' }}</td>
-      <td class="actions">
-        <a class="btn small" href="{{ url_for('edit_road', road_id=r.id) }}">Edit</a>
-        <form method="post" action="{{ url_for('delete_road', road_id=r.id) }}" onsubmit="return confirm('Delete this road and all its checkpoint reports?')">
-          <button class="btn small danger">Delete</button>
-        </form>
-      </td>
-    </tr>
-    {% endfor %}
-  </table></div>
+  <div class="table-wrap">
+    <table>
+      <tr>
+        <th class="numeric-id">ID</th>
+        <th>Road</th>
+        <th class="numeric-cell">Distance</th>
+        <th>Direction</th>
+        <th>Actions</th>
+      </tr>
+
+      {% for r in roads %}
+      <tr>
+        <td class="numeric-id">{{ r.id }}</td>
+        <td>{{ labels[r.id] }}</td>
+
+        <td class="numeric-cell">
+          <span class="numeric-value">
+            <span class="number">{{ r.distance_km }}</span>
+            <span class="unit">km</span>
+          </span>
+        </td>
+
+        <td>{{ 'One-way' if r.one_way else 'Two-way' }}</td>
+
+        <td class="actions">
+          <a class="btn small" href="{{ url_for('edit_road', road_id=r.id) }}">Edit</a>
+
+          <form method="post"
+                action="{{ url_for('delete_road', road_id=r.id) }}"
+                onsubmit="return confirm('Delete this road and all its checkpoint reports?')">
+            <button class="btn small danger">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
   {% else %}
-  <p class="empty">No roads yet.{% if intersections|length < 2 %} Add at least two intersections first.{% endif %}</p>
+  <p class="empty">
+    No roads yet.{% if intersections|length < 2 %} Add at least two intersections first.{% endif %}
+  </p>
   {% endif %}
 
   {% if intersections|length >= 2 %}
-  <form method="post" action="{{ url_for('add_road') }}" class="form-row">
-    <label>From
-      <select name="start_id" required>{% for i in intersections %}<option value="{{ i.id }}">{{ i.name }}</option>{% endfor %}</select>
+  <form method="post"
+        action="{{ url_for('add_road') }}"
+        class="form-row"
+        id="add-road-form">
+
+    <label>
+      From
+      <input
+        type="text"
+        id="start-search"
+        list="intersection-options"
+        placeholder="Search starting intersection..."
+        autocomplete="off"
+        required
+      >
+      <input type="hidden" name="start_id" id="start-id">
     </label>
-    <label>To
-      <select name="end_id" required>{% for i in intersections %}<option value="{{ i.id }}">{{ i.name }}</option>{% endfor %}</select>
+
+    <label>
+      To
+      <input
+        type="text"
+        id="end-search"
+        list="intersection-options"
+        placeholder="Search destination intersection..."
+        autocomplete="off"
+        required
+      >
+      <input type="hidden" name="end_id" id="end-id">
     </label>
-    <label>Distance (km) <input type="number" name="distance_km" step="0.1" min="0.1" required></label>
-    <label class="check"><input type="checkbox" name="one_way"> One-way (From to To only)</label>
-    <button class="btn">Add road</button>
+
+    <datalist id="intersection-options">
+      {% for i in intersections %}
+      <option value="{{ i.name }}" data-id="{{ i.id }}"></option>
+      {% endfor %}
+    </datalist>
+
+    <label>
+      Distance (km)
+      <input
+        type="number"
+        name="distance_km"
+        step="0.1"
+        min="0.1"
+        required
+      >
+    </label>
+
+    <label class="check">
+      <input type="checkbox" name="one_way">
+      One-way (From to To only)
+    </label>
+
+    <button class="btn" type="submit">Add road</button>
   </form>
   {% endif %}
 </section>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+  const form = document.getElementById("add-road-form");
+
+  if (!form) return;
+
+  const intersections = Array.from(
+    document.querySelectorAll("#intersection-options option")
+  ).map(option => ({
+    name: option.value,
+    id: option.dataset.id
+  }));
+
+  function connectSearch(inputId, hiddenId) {
+    const input = document.getElementById(inputId);
+    const hidden = document.getElementById(hiddenId);
+
+    function updateId() {
+      const typedName = input.value.trim().toLowerCase();
+
+      const match = intersections.find(intersection =>
+        intersection.name.toLowerCase() === typedName
+      );
+
+      hidden.value = match ? match.id : "";
+    }
+
+    input.addEventListener("input", updateId);
+    input.addEventListener("change", updateId);
+
+    return { input, hidden, updateId };
+  }
+
+  const start = connectSearch("start-search", "start-id");
+  const end = connectSearch("end-search", "end-id");
+
+  form.addEventListener("submit", function (event) {
+
+    start.updateId();
+    end.updateId();
+
+    if (!start.hidden.value || !end.hidden.value) {
+      event.preventDefault();
+      alert("Please select valid intersections from the suggestions.");
+      return;
+    }
+
+    if (start.hidden.value === end.hidden.value) {
+      event.preventDefault();
+      alert("The starting and destination intersections must be different.");
+      end.input.focus();
+    }
+
+  });
+
+});
+</script>
+
 {% endblock %}

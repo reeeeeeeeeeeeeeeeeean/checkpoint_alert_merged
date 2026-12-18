@@ -506,7 +506,7 @@ def add_santa_maria_roads():
         ("Catmon Bridge", "San Jose Patag", 1.19),
         ("San Jose Patag", "Dr. Cabuco Hospital", 0.37),
         ("Dr. Cabuco Hospital", "Burgundy Homes", 0.57),
-        ("Burgundy Homes", "Santa Maria Town Proper", 6.89),
+        ("Burgundy Homes", "Santa Maria Town Proper", 2.5),
     ]
 
     for start_name, end_name, distance_km in roads:
