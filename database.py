@@ -1,14 +1,127 @@
 
-"""database.py - everything that talks to SQLite lives here."""
+
+"""database.py - SQLite locally, Neon PostgreSQL when deployed."""
 import os
 import sqlite3
 import shutil
+import re
 from datetime import datetime
 
 DB_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "checkpoint_alert.db")
 
 
+class PostgresCursor:
+    def __init__(self, cursor, lastrowid=None):
+        self.cursor = cursor
+        self.lastrowid = lastrowid
+
+    def fetchall(self):
+        return self.cursor.fetchall()
+
+    def fetchone(self):
+        return self.cursor.fetchone()
+
+    @property
+    def rowcount(self):
+        return self.cursor.rowcount
+
+
+class PostgresConnection:
+    def __init__(self, connection):
+        self.connection = connection
+
+    
+    def execute(self, sql, params=()):
+        sql = sql.strip()
+
+        if sql.upper() == "PRAGMA FOREIGN_KEYS = ON":
+            return PostgresCursor(self.connection.cursor())
+
+        if sql.upper() == "PRAGMA TABLE_INFO(REPORTS)":
+            cursor = self.connection.execute("""
+                SELECT column_name AS name
+                FROM information_schema.columns
+                WHERE table_schema = current_schema()
+                  AND table_name = 'reports'
+            """)
+            return PostgresCursor(cursor)
+
+        ignore_conflicts = bool(
+            re.match(r"INSERT\s+OR\s+IGNORE\s+INTO", sql, re.IGNORECASE)
+        )
+
+        sql = sql.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "SERIAL PRIMARY KEY")
+        sql = re.sub(
+            r"INSERT\s+OR\s+IGNORE\s+INTO",
+            "INSERT INTO",
+            sql,
+            flags=re.IGNORECASE
+        )
+        sql = sql.replace("?", "%s")
+
+        is_insert = bool(re.match(r"INSERT\s+INTO", sql, re.IGNORECASE))
+
+        if ignore_conflicts and "ON CONFLICT" not in sql.upper():
+            sql = sql.rstrip(";") + " ON CONFLICT DO NOTHING"
+
+        if is_insert and "RETURNING" not in sql.upper():
+            sql = sql.rstrip(";") + " RETURNING id"
+
+        cursor = self.connection.execute(sql, params)
+        new_id = None
+
+        if is_insert:
+            row = cursor.fetchone()
+            if row:
+                new_id = row["id"]
+
+        return PostgresCursor(cursor, new_id)
+
+
+        sql = sql.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "SERIAL PRIMARY KEY")
+        sql = re.sub(r"INSERT\s+OR\s+IGNORE\s+INTO", "INSERT INTO", sql, flags=re.IGNORECASE)
+
+        if re.match(r"INSERT\s+INTO", sql, flags=re.IGNORECASE) and "ON CONFLICT" not in sql.upper():
+            sql = sql.rstrip(";") + " ON CONFLICT DO NOTHING" if "OR IGNORE" in sql.upper() else sql
+
+        sql = sql.replace("?", "%s")
+
+        is_insert = bool(re.match(r"INSERT\s+INTO", sql, flags=re.IGNORECASE))
+        if is_insert and "RETURNING" not in sql.upper():
+            sql = sql.rstrip(";") + " RETURNING id"
+
+        cursor = self.connection.execute(sql, params)
+        new_id = None
+
+        if is_insert:
+            row = cursor.fetchone()
+            if row:
+                new_id = row["id"]
+
+        return PostgresCursor(cursor, new_id)
+
+    def executescript(self, script):
+        for statement in script.split(";"):
+            if statement.strip():
+                self.execute(statement)
+
+    def commit(self):
+        self.connection.commit()
+
+    def close(self):
+        self.connection.close()
+
+
 def get_connection():
+    database_url = os.environ.get("DATABASE_URL")
+
+    if database_url:
+        import psycopg
+        from psycopg.rows import dict_row
+
+        connection = psycopg.connect(database_url, row_factory=dict_row)
+        return PostgresConnection(connection)
+
     conn = sqlite3.connect(DB_FILE)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
@@ -34,6 +147,7 @@ def run_change(sql, params=()):
 def init_db():
     """Create the tables if they do not exist yet."""
     conn = get_connection()
+
     conn.executescript("""
         CREATE TABLE IF NOT EXISTS intersections (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -58,10 +172,10 @@ def init_db():
         );
     """)
 
-    # Safely upgrade an existing database without deleting its saved reports.
     report_columns = {
         row["name"] for row in conn.execute("PRAGMA table_info(reports)").fetchall()
     }
+
     if "title" not in report_columns:
         conn.execute(
             "ALTER TABLE reports ADD COLUMN title TEXT NOT NULL DEFAULT 'Checkpoint'"
@@ -70,7 +184,6 @@ def init_db():
     conn.commit()
     conn.close()
 
-    # Add newly researched locations without deleting or resetting saved data.
     add_bagbaguin_bocaue_intersections()
 
 
