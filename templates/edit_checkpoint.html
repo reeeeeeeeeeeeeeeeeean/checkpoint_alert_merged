@@ -1,18 +1,104 @@
 {% extends "base.html" %}
 {% block title %}Edit report - Checkpoint Alert{% endblock %}
 {% block content %}
+
 <h1>Edit checkpoint report</h1>
+
 {% set road_val = request.form.get('road_id', report.road_id)|int %}
+{% set title_val = request.form.get('title', report.title) %}
 {% set status_val = request.form.get('status', report.status) %}
-<form method="post" class="form-col">
-  <label>Road
-    <select name="road_id">{% for r in roads %}<option value="{{ r.id }}" {{ 'selected' if r.id == road_val }}>{{ labels[r.id] }}</option>{% endfor %}</select>
+
+<form method="post" class="form-col" id="edit-checkpoint-form">
+  <label>
+    Road
+    <select name="road_id" required>
+      {% for r in roads %}<option value="{{ r.id }}" {{ 'selected' if r.id == road_val }}>{{ labels[r.id] }}</option>{% endfor %}
+    </select>
   </label>
-  <label>Description <input type="text" name="description" maxlength="200" value="{{ request.form.get('description', report.description) }}" required></label>
-  <label>Delay (minutes) <input type="number" name="delay_minutes" min="0" max="600" value="{{ request.form.get('delay_minutes', report.delay_minutes) }}"></label>
-  <label>Status
+
+  <label class="report-title-field">
+    Report Title
+    <input type="hidden" name="title" id="report-title-value" value="{{ title_val if title_val in report_titles else '' }}" required>
+    <div class="report-title-dropdown" data-dropdown>
+      <button class="report-title-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="edit-report-title-menu">
+        <span class="report-title-current"><span class="report-title-symbol">▤</span><span class="report-title-text">{{ title_val if title_val in report_titles else 'Select report type' }}</span></span>
+        <span class="report-title-chevron" aria-hidden="true">⌄</span>
+      </button>
+      <div class="report-title-menu" id="edit-report-title-menu" role="listbox" hidden>
+        {% for title in report_titles %}
+        <button type="button" class="report-title-option" role="option" data-value="{{ title }}">
+          <span class="report-title-option-symbol" aria-hidden="true"></span>
+          <span>{{ title }}</span>
+          <span class="report-title-check" aria-hidden="true">✓</span>
+        </button>
+        {% endfor %}
+      </div>
+    </div>
+  </label>
+
+  <label>
+    Description
+    <input type="text" name="description" maxlength="200" value="{{ request.form.get('description', report.description) }}" required>
+  </label>
+
+  <label>
+    Delay (minutes)
+    <input type="number" name="delay_minutes" min="0" max="600" value="{{ request.form.get('delay_minutes', report.delay_minutes) }}">
+  </label>
+
+  <label>
+    Status
     <select name="status">{% for s in statuses %}<option {{ 'selected' if s == status_val }}>{{ s }}</option>{% endfor %}</select>
   </label>
-  <div><button class="btn">Save changes</button> <a class="btn secondary" href="{{ url_for('checkpoints_page') }}">Cancel</a></div>
+
+  <div>
+    <button class="btn">Save changes</button>
+    <a class="btn secondary" href="{{ url_for('checkpoints_page') }}">Cancel</a>
+  </div>
 </form>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const form = document.getElementById("edit-checkpoint-form");
+  const wrapper = form.querySelector("[data-dropdown]");
+  const trigger = wrapper.querySelector(".report-title-trigger");
+  const menu = wrapper.querySelector(".report-title-menu");
+  const hidden = form.querySelector("#report-title-value");
+  const text = wrapper.querySelector(".report-title-text");
+  const symbol = wrapper.querySelector(".report-title-symbol");
+  const options = Array.from(menu.querySelectorAll(".report-title-option"));
+  const symbols = {"Heavy Traffic":"🚗","Slow Traffic":"🐢","Traffic Buildup":"🚦","Accident":"⚠️","Road Obstruction":"🚧","Road Hazard":"⚠️","Road Repair":"🛠️","Road Closure":"⛔","Lane Restriction":"↔️","Checkpoint":"🛑","Traffic Enforcement":"👮","Emergency Response":"🚑","Flooding":"🌊","Poor Visibility":"🌫️","Fallen Tree":"🌳","Other":"📌"};
+
+  function selectOption(option) {
+    const value = option.dataset.value;
+    hidden.value = value;
+    text.textContent = value;
+    symbol.textContent = symbols[value] || "•";
+    options.forEach(item => {
+      const selected = item === option;
+      item.classList.toggle("selected", selected);
+      item.setAttribute("aria-selected", String(selected));
+    });
+    closeMenu();
+  }
+  function openMenu() { menu.hidden = false; trigger.setAttribute("aria-expanded", "true"); wrapper.classList.add("is-open"); }
+  function closeMenu() { menu.hidden = true; trigger.setAttribute("aria-expanded", "false"); wrapper.classList.remove("is-open"); }
+
+  options.forEach(option => {
+    option.querySelector(".report-title-option-symbol").textContent = symbols[option.dataset.value] || "•";
+    option.setAttribute("aria-selected", "false");
+    option.addEventListener("click", () => selectOption(option));
+    if (option.dataset.value === hidden.value) selectOption(option);
+  });
+  trigger.addEventListener("click", () => menu.hidden ? openMenu() : closeMenu());
+  document.addEventListener("click", event => { if (!wrapper.contains(event.target)) closeMenu(); });
+  wrapper.addEventListener("keydown", event => {
+    if (event.key === "Escape") { closeMenu(); trigger.focus(); }
+    if (event.key === "ArrowDown" && menu.hidden) { event.preventDefault(); openMenu(); options[0]?.focus(); }
+  });
+  form.addEventListener("submit", event => {
+    if (!hidden.value) { event.preventDefault(); alert("Please select a report title."); trigger.focus(); }
+  });
+});
+</script>
 {% endblock %}

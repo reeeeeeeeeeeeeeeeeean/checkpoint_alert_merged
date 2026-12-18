@@ -1,4 +1,3 @@
-
 {% extends "base.html" %}
 {% block title %}Checkpoints - Checkpoint Alert{% endblock %}
 {% block content %}
@@ -12,6 +11,7 @@
       <tr>
         <th class="numeric-id">ID</th>
         <th>Road</th>
+        <th>Title</th>
         <th>Description</th>
         <th class="numeric-cell">Delay</th>
         <th>Status</th>
@@ -23,23 +23,16 @@
       <tr>
         <td class="numeric-id">{{ r.id }}</td>
         <td>{{ r.road_label }}</td>
+        <td>{{ r.title }}</td>
         <td>{{ r.description }}</td>
         <td class="numeric-cell">
-          <span class="numeric-value">
-            <span class="number">{{ r.delay_minutes }}</span>
-            <span class="unit">min</span>
-          </span>
+          <span class="numeric-value"><span class="number">{{ r.delay_minutes }}</span><span class="unit">min</span></span>
         </td>
-        <td>
-          <span class="badge {{ r.status|lower }}">{{ r.status }}</span>
-        </td>
+        <td><span class="badge {{ r.status|lower }}">{{ r.status }}</span></td>
         <td>{{ r.reported_at }}</td>
         <td class="actions">
           <a class="btn small" href="{{ url_for('edit_checkpoint', report_id=r.id) }}">Edit</a>
-
-          <form method="post"
-                action="{{ url_for('delete_checkpoint', report_id=r.id) }}"
-                onsubmit="return confirm('Delete this checkpoint report?')">
+          <form method="post" action="{{ url_for('delete_checkpoint', report_id=r.id) }}" onsubmit="return confirm('Delete this checkpoint report?')">
             <button class="btn small danger">Delete</button>
           </form>
         </td>
@@ -48,49 +41,47 @@
     </table>
   </div>
   {% else %}
-  <p class="empty">
-    No checkpoint reports yet.{% if roads %} Add one below.{% endif %}
-  </p>
+  <p class="empty">No checkpoint reports yet.{% if roads %} Add one below.{% endif %}</p>
   {% endif %}
 </section>
 
 <section>
   <h2>Add a report</h2>
-
   {% if roads %}
-  <form method="post"
-        action="{{ url_for('add_checkpoint') }}"
-        class="form-row"
-        id="checkpoint-form">
-
+  <form method="post" action="{{ url_for('add_checkpoint') }}" class="form-row" id="checkpoint-form">
     <label>
       Road
-      <input
-        type="text"
-        id="road-search"
-        list="road-options"
-        placeholder="Search road connection..."
-        autocomplete="off"
-        required
-      >
-
-      <input
-        type="hidden"
-        name="road_id"
-        id="road-id"
-        value=""
-      >
+      <input type="text" id="road-search" list="road-options" placeholder="Search road connection..." autocomplete="off" required>
+      <input type="hidden" name="road_id" id="road-id" value="">
     </label>
 
     <datalist id="road-options">
-      {% for r in roads %}
-      <option value="{{ labels[r.id] }}" data-id="{{ r.id }}"></option>
-      {% endfor %}
+      {% for r in roads %}<option value="{{ labels[r.id] }}" data-id="{{ r.id }}"></option>{% endfor %}
     </datalist>
+
+    <label class="report-title-field">
+      Report Title
+      <input type="hidden" name="title" id="report-title-value" required>
+      <div class="report-title-dropdown" data-dropdown>
+        <button class="report-title-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="report-title-menu">
+          <span class="report-title-current"><span class="report-title-symbol">▤</span><span class="report-title-text">Select report type</span></span>
+          <span class="report-title-chevron" aria-hidden="true">⌄</span>
+        </button>
+        <div class="report-title-menu" id="report-title-menu" role="listbox" hidden>
+          {% for title in report_titles %}
+          <button type="button" class="report-title-option" role="option" data-value="{{ title }}">
+            <span class="report-title-option-symbol" aria-hidden="true"></span>
+            <span>{{ title }}</span>
+            <span class="report-title-check" aria-hidden="true">✓</span>
+          </button>
+          {% endfor %}
+        </div>
+      </div>
+    </label>
 
     <label>
       Description
-      <input type="text" name="description" maxlength="200" required>
+      <input type="text" name="description" maxlength="200" placeholder="Add details about the situation..." required>
     </label>
 
     <label>
@@ -100,64 +91,105 @@
 
     <label>
       Status
-      <select name="status">
-        {% for s in statuses %}
-        <option>{{ s }}</option>
-        {% endfor %}
-      </select>
+      <select name="status">{% for s in statuses %}<option>{{ s }}</option>{% endfor %}</select>
     </label>
 
     <button class="btn" type="submit">Add report</button>
-
   </form>
-
   {% else %}
-  <p class="empty">
-    Reports belong to a road. Add roads on the Roads page first.
-  </p>
+  <p class="empty">Reports belong to a road. Add roads on the Roads page first.</p>
   {% endif %}
 </section>
 
 <script>
 document.addEventListener("DOMContentLoaded", function () {
-
-  const input = document.getElementById("road-search");
-  const hidden = document.getElementById("road-id");
   const form = document.getElementById("checkpoint-form");
+  if (!form) return;
 
-  if (!input || !hidden || !form) return;
-
-  const options = document.querySelectorAll("#road-options option");
-
-  const roads = Array.from(options).map(option => ({
-    name: option.value,
-    id: option.dataset.id
-  }));
+  // Road search keeps the selected road ID tied to a real suggestion.
+  const roadInput = document.getElementById("road-search");
+  const roadId = document.getElementById("road-id");
+  const roadOptions = document.querySelectorAll("#road-options option");
+  const roads = Array.from(roadOptions).map(option => ({name: option.value, id: option.dataset.id}));
 
   function updateSelectedRoad() {
-    const typedName = input.value.trim().toLowerCase();
-
-    const match = roads.find(road =>
-      road.name.toLowerCase() === typedName
-    );
-
-    hidden.value = match ? match.id : "";
+    const typedName = roadInput.value.trim().toLowerCase();
+    const match = roads.find(road => road.name.toLowerCase() === typedName);
+    roadId.value = match ? match.id : "";
   }
+  roadInput.addEventListener("input", updateSelectedRoad);
+  roadInput.addEventListener("change", updateSelectedRoad);
 
-  input.addEventListener("input", updateSelectedRoad);
-  input.addEventListener("change", updateSelectedRoad);
-
+  setupReportTitleDropdown(form);
   form.addEventListener("submit", function (event) {
     updateSelectedRoad();
-
-    if (!hidden.value) {
+    if (!roadId.value) {
       event.preventDefault();
       alert("Please select a valid road connection from the suggestions.");
-      input.focus();
+      roadInput.focus();
+      return;
+    }
+    if (!document.getElementById("report-title-value").value) {
+      event.preventDefault();
+      alert("Please select a report title.");
     }
   });
-
 });
-</script>
 
+function setupReportTitleDropdown(form) {
+  const wrapper = form.querySelector("[data-dropdown]");
+  if (!wrapper) return;
+  const trigger = wrapper.querySelector(".report-title-trigger");
+  const menu = wrapper.querySelector(".report-title-menu");
+  const hidden = form.querySelector("#report-title-value");
+  const text = wrapper.querySelector(".report-title-text");
+  const symbol = wrapper.querySelector(".report-title-symbol");
+  const options = Array.from(menu.querySelectorAll(".report-title-option"));
+
+  const symbols = {
+    "Heavy Traffic":"🚗", "Slow Traffic":"🐢", "Traffic Buildup":"🚦",
+    "Accident":"⚠️", "Road Obstruction":"🚧", "Road Hazard":"⚠️",
+    "Road Repair":"🛠️", "Road Closure":"⛔", "Lane Restriction":"↔️",
+    "Checkpoint":"🛑", "Traffic Enforcement":"👮", "Emergency Response":"🚑",
+    "Flooding":"🌊", "Poor Visibility":"🌫️", "Fallen Tree":"🌳", "Other":"📌"
+  };
+
+  options.forEach(option => {
+    const value = option.dataset.value;
+    option.querySelector(".report-title-option-symbol").textContent = symbols[value] || "•";
+    option.setAttribute("aria-selected", "false");
+    option.addEventListener("click", function () {
+      hidden.value = value;
+      text.textContent = value;
+      symbol.textContent = symbols[value] || "•";
+      options.forEach(item => {
+        const selected = item === option;
+        item.classList.toggle("selected", selected);
+        item.setAttribute("aria-selected", String(selected));
+      });
+      closeMenu();
+      trigger.focus();
+    });
+  });
+
+  function openMenu() {
+    menu.hidden = false;
+    trigger.setAttribute("aria-expanded", "true");
+    wrapper.classList.add("is-open");
+  }
+  function closeMenu() {
+    menu.hidden = true;
+    trigger.setAttribute("aria-expanded", "false");
+    wrapper.classList.remove("is-open");
+  }
+  trigger.addEventListener("click", () => menu.hidden ? openMenu() : closeMenu());
+  document.addEventListener("click", event => {
+    if (!wrapper.contains(event.target)) closeMenu();
+  });
+  wrapper.addEventListener("keydown", event => {
+    if (event.key === "Escape") { closeMenu(); trigger.focus(); }
+    if (event.key === "ArrowDown" && menu.hidden) { event.preventDefault(); openMenu(); options[0]?.focus(); }
+  });
+}
+</script>
 {% endblock %}

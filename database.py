@@ -49,12 +49,23 @@ def init_db():
         CREATE TABLE IF NOT EXISTS reports (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             road_id INTEGER NOT NULL REFERENCES roads(id) ON DELETE CASCADE,
+            title TEXT NOT NULL DEFAULT 'Checkpoint',
             description TEXT NOT NULL,
             delay_minutes INTEGER NOT NULL DEFAULT 0,
             status TEXT NOT NULL DEFAULT 'Active',
             reported_at TEXT NOT NULL
         );
     """)
+
+    # Safely upgrade an existing database without deleting its saved reports.
+    report_columns = {
+        row["name"] for row in conn.execute("PRAGMA table_info(reports)").fetchall()
+    }
+    if "title" not in report_columns:
+        conn.execute(
+            "ALTER TABLE reports ADD COLUMN title TEXT NOT NULL DEFAULT 'Checkpoint'"
+        )
+
     conn.commit()
     conn.close()
 
@@ -219,18 +230,20 @@ def get_report(report_id):
     return rows[0] if rows else None
 
 
-def add_report(road_id, description, delay_minutes, status, reported_at):
+def add_report(road_id, title, description, delay_minutes, status, reported_at):
     return run_change("""
-        INSERT INTO reports (road_id, description, delay_minutes, status, reported_at)
-        VALUES (?, ?, ?, ?, ?)
-    """, (road_id, description, delay_minutes, status, reported_at))
+        INSERT INTO reports
+        (road_id, title, description, delay_minutes, status, reported_at)
+        VALUES (?, ?, ?, ?, ?, ?)
+    """, (road_id, title, description, delay_minutes, status, reported_at))
 
 
-def update_report(report_id, road_id, description, delay_minutes, status):
+def update_report(report_id, road_id, title, description, delay_minutes, status):
     run_change("""
-        UPDATE reports SET road_id = ?, description = ?, delay_minutes = ?, status = ?
+        UPDATE reports
+        SET road_id = ?, title = ?, description = ?, delay_minutes = ?, status = ?
         WHERE id = ?
-    """, (road_id, description, delay_minutes, status, report_id))
+    """, (road_id, title, description, delay_minutes, status, report_id))
 
 
 def delete_report(report_id):

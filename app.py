@@ -23,16 +23,35 @@ app = Flask(__name__)
 app.secret_key = "checkpoint-alert-school-project"
 
 STATUS_CHOICES = ["Active", "Cleared"]
+
+REPORT_TITLE_CHOICES = [
+    "Heavy Traffic",
+    "Slow Traffic",
+    "Traffic Buildup",
+    "Accident",
+    "Road Obstruction",
+    "Road Hazard",
+    "Road Repair",
+    "Road Closure",
+    "Lane Restriction",
+    "Checkpoint",
+    "Traffic Enforcement",
+    "Emergency Response",
+    "Flooding",
+    "Poor Visibility",
+    "Fallen Tree",
+    "Other"
+]
 AVERAGE_SPEED_KMH = 30        # assumed driving speed, used to turn kilometres into minutes
 
 graph = RoadGraph()
 reports_by_road = {}          # road_id -> ReportList
 active_report_keys = set()    # unique keys for Active checkpoint reports
 
-def make_report_key(road_id, description):
-    """Create a consistent key using the road ID and report description."""
-    normalized_description = " ".join(description.split()).casefold()
-    return (road_id, normalized_description)
+def make_report_key(road_id, title):
+    """Create a consistent key using the road ID and report title."""
+    normalized_title = " ".join(title.split()).casefold()
+    return (road_id, normalized_title)
 
 
 def rebuild_active_report_keys():
@@ -42,7 +61,7 @@ def rebuild_active_report_keys():
         for report in report_list.to_list():
             if report["status"] == "Active":
                 active_report_keys.add(
-                    make_report_key(report["road_id"], report["description"])
+                    make_report_key(report["road_id"], report["title"])
                 )
 
 
@@ -60,7 +79,7 @@ def active_report_key_is_used(key, exclude_report_id=None):
                 continue
             if exclude_report_id is not None and report["id"] == exclude_report_id:
                 continue
-            if make_report_key(report["road_id"], report["description"]) == key:
+            if make_report_key(report["road_id"], report["title"]) == key:
                 return True
     return False
 
@@ -83,7 +102,7 @@ def initialize_structures():
         reports_by_road[row["road_id"]].insert(dict(row))
 
         if row["status"] == "Active":
-            key = make_report_key(row["road_id"], row["description"])
+            key = make_report_key(row["road_id"], row["title"])
             active_report_keys.add(key)
 
 
@@ -142,10 +161,13 @@ def read_report_form():
         delay = int(request.form.get("delay_minutes", "0") or 0)
     except ValueError:
         return None, "Choose a road and enter the delay as a whole number."
+    title = request.form.get("title", "").strip()
     description = request.form.get("description", "").strip()
     status = request.form.get("status", "")
     if road_id not in reports_by_road:
         return None, "Choose a road from the list."
+    if title not in REPORT_TITLE_CHOICES:
+        return None, "Please select a valid report title."
     if not description:
         return None, "Description is required."
     if len(description) > 200:
@@ -154,7 +176,8 @@ def read_report_form():
         return None, "Delay must be between 0 and 600 minutes."
     if status not in STATUS_CHOICES:
         return None, "Choose a valid status."
-    return {"road_id": road_id, "description": description, "delay": delay, "status": status}, None
+    return {"road_id": road_id, "title": title, "description": description,
+            "delay": delay, "status": status}, None
 
 
 # =============== DASHBOARD ===============
@@ -319,8 +342,14 @@ def delete_road(road_id):
 @app.route("/checkpoints")
 def checkpoints_page():
     roads = database.get_roads()
-    return render_template("checkpoints.html", reports=all_reports(), roads=roads,
-                           labels={r["id"]: road_label(r) for r in roads}, statuses=STATUS_CHOICES)
+    return render_template(
+        "checkpoints.html",
+        reports=all_reports(),
+        roads=roads,
+        labels={r["id"]: road_label(r) for r in roads},
+        statuses=STATUS_CHOICES,
+        report_titles=REPORT_TITLE_CHOICES,
+    )
 
 
 @app.route("/checkpoints/add", methods=["POST"])
@@ -329,21 +358,21 @@ def add_checkpoint():
     if error:
         flash(error, "error")
     else:
-        key = make_report_key(values["road_id"], values["description"])
+        key = make_report_key(values["road_id"], values["title"])
         if values["status"] == "Active" and active_report_key_is_used(key):
             flash(
-                "Hehe, whoops! An Active checkpoint with this description already exists on this road. UwU",
-                "engkkk, error error",
+                "An Active report with this title already exists on this road.",
+                "error",
             )
         else:
             when = datetime.now().strftime("%Y-%m-%d %H:%M")
             new_id = database.add_report(
-                values["road_id"], values["description"],
+                values["road_id"], values["title"], values["description"],
                 values["delay"], values["status"], when
             )
             reports_by_road[values["road_id"]].insert({
                 "id": new_id, "road_id": values["road_id"],
-                "description": values["description"],
+                "title": values["title"], "description": values["description"],
                 "delay_minutes": values["delay"], "status": values["status"],
                 "reported_at": when,
             })
@@ -362,34 +391,30 @@ def edit_checkpoint(report_id):
         if error:
             flash(error, "error")
         else:
-            new_key = make_report_key(values["road_id"], values["description"])
+            new_key = make_report_key(values["road_id"], values["title"])
             if (
                 values["status"] == "Active"
                 and active_report_key_is_used(new_key, exclude_report_id=report_id)
             ):
                 flash(
-                    "Hehe, whoops! An Active checkpoint with this description already exists on this road. UwU",
+                    "An Active report with this title already exists on this road.",
                     "error",
                 )
             else:
                 database.update_report(
-                    report_id, values["road_id"], values["description"],
-                    values["delay"], values["status"]
+                    report_id, values["road_id"], values["title"],
+                    values["description"], values["delay"], values["status"]
                 )
-                old_list = reports_by_road[report["road_id"]]
-                if values["road_id"] == report["road_id"]:
-                    old_list.update(
-                        report_id, description=values["description"],
-                        delay_minutes=values["delay"], status=values["status"]
-                    )
-                else:  # moved to another road: delete + insert
-                    old_list.delete(report_id)
-                    reports_by_road[values["road_id"]].insert({
-                        "id": report_id, "road_id": values["road_id"],
-                        "description": values["description"],
-                        "delay_minutes": values["delay"], "status": values["status"],
-                        "reported_at": report["reported_at"],
-                    })
+
+                # Replace the linked-list entry so every edited field, including
+                # the new title, is synchronized in memory as well as in SQLite.
+                reports_by_road[report["road_id"]].delete(report_id)
+                reports_by_road[values["road_id"]].insert({
+                    "id": report_id, "road_id": values["road_id"],
+                    "title": values["title"], "description": values["description"],
+                    "delay_minutes": values["delay"], "status": values["status"],
+                    "reported_at": report["reported_at"],
+                })
                 rebuild_active_report_keys()
                 flash("Checkpoint report updated.", "success")
                 return redirect(url_for("checkpoints_page"))
@@ -398,6 +423,7 @@ def edit_checkpoint(report_id):
         "edit_checkpoint.html", report=report, roads=roads,
         labels={r["id"]: road_label(r) for r in roads},
         statuses=STATUS_CHOICES,
+        report_titles=REPORT_TITLE_CHOICES,
     )
 
 @app.route("/checkpoints/<int:report_id>/delete", methods=["POST"])

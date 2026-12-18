@@ -2175,44 +2175,160 @@ a.btn.small:visited {
     }
 }
 
-
-/* FLASH MESSAGE */
-.app-main .flash-message {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    box-sizing: border-box;
-    width: calc(100% - 48px);
-    min-height: 54px;
-
-    margin: 12px 24px;
-    padding: 14px 20px;
-
-    border-radius: 10px;
-    font-size: 14px;
-    font-weight: 600;
-    line-height: 1.5;
-
-    text-align: center;
-
-    position: relative;
-    z-index: 20;
-
-    animation: pageEnter 0.4s ease-out;
-    transition: opacity 0.5s ease, transform 0.5s ease;
+/* =========================================================
+   CHECKPOINT ALERT — CUSTOM REPORT TITLE DROPDOWN
+   ========================================================= */
+.report-title-field {
+  position: relative;
+  min-width: 0;
 }
 
-/* SUCCESS MESSAGE */
-.app-main .flash-message.success {
-    background: rgba(46, 204, 113, 0.13);
-    border: 1px solid rgba(46, 204, 113, 0.45);
-    color: #7bed9f;
+.report-title-dropdown {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  z-index: 20;
 }
 
-/* AUTOMATIC FADE OUT */
-.app-main .flash-message.fade-out {
-    opacity: 0;
-    transform: translateY(-10px);
-    pointer-events: none;
+.report-title-trigger {
+  width: 100%;
+  min-height: 43px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 13px;
+  color: #dce9f8;
+  background: linear-gradient(145deg, rgba(12, 31, 53, .98), rgba(7, 22, 40, .98));
+  border: 1px solid rgba(111, 157, 204, .28);
+  border-radius: 9px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+
+.report-title-trigger:hover,
+.report-title-dropdown.is-open .report-title-trigger,
+.report-title-trigger:focus-visible {
+  outline: none;
+  border-color: rgba(76, 164, 235, .85);
+  box-shadow: 0 0 0 3px rgba(50, 139, 211, .13), 0 8px 22px rgba(0, 0, 0, .16);
+}
+
+.report-title-current {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.report-title-symbol {
+  width: 25px;
+  height: 25px;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 25px;
+  border-radius: 7px;
+  background: rgba(54, 133, 197, .17);
+  font-size: 15px;
+}
+
+.report-title-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.report-title-chevron {
+  color: #8ebce6;
+  font-size: 20px;
+  line-height: 1;
+  transition: transform .18s ease;
+}
+
+.report-title-dropdown.is-open .report-title-chevron {
+  transform: rotate(180deg);
+}
+
+.report-title-menu {
+  position: absolute;
+  top: auto;
+  bottom: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  max-height: 310px;
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid rgba(105, 158, 211, .32);
+  border-radius: 11px;
+  background: linear-gradient(155deg, #102943 0%, #091b2e 100%);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, .48), inset 0 1px 0 rgba(255, 255, 255, .035);
+  scrollbar-width: thin;
+  scrollbar-color: #315b80 #0b1d30;
+}
+
+.report-title-menu[hidden] {
+  display: none !important;
+}
+
+.report-title-option {
+  width: 100%;
+  min-height: 37px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 7px 10px;
+  color: #d7e5f4;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font: inherit;
+  font-size: .91rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+
+.report-title-option:hover,
+.report-title-option:focus-visible {
+  outline: none;
+  color: #fff;
+  background: linear-gradient(90deg, rgba(41, 119, 181, .38), rgba(32, 91, 145, .24));
+  border-color: rgba(91, 166, 226, .22);
+}
+
+.report-title-option.selected {
+  color: #fff;
+  background: rgba(43, 126, 190, .28);
+  border-color: rgba(89, 169, 231, .25);
+}
+
+.report-title-option-symbol {
+  width: 25px;
+  height: 25px;
+  flex: 0 0 25px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 7px;
+  background: rgba(112, 164, 210, .12);
+  font-size: 15px;
+}
+
+.report-title-check {
+  margin-left: auto;
+  color: #78c5ff;
+  opacity: 0;
+  font-weight: 800;
+}
+
+.report-title-option.selected .report-title-check {
+  opacity: 1;
+}
+
+@media (max-width: 700px) {
+  .report-title-menu {
+    max-height: 260px;
+  }
 }

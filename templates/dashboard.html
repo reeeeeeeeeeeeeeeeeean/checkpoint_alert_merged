@@ -54,9 +54,9 @@
   </div>
   {% if active_reports %}
   <div class="table-wrap"><table>
-    <tr><th>Road</th><th>Description</th><th class="numeric-cell">Delay</th><th>Reported</th></tr>
+    <tr><th>Road</th><th>Report type</th><th>Description</th><th class="numeric-cell">Delay</th><th>Reported</th></tr>
     {% for r in active_reports %}
-    <tr><td>{{ r.road_label }}</td><td>{{ r.description }}</td><td><span class="delay-value"><span class="number">{{ r.delay_minutes }}</span><span class="unit">min</span></span></td><td>{{ r.reported_at }}</td></tr>
+    <tr><td>{{ r.road_label }}</td><td>{{ r.title }}</td><td>{{ r.description }}</td><td><span class="delay-value"><span class="number">{{ r.delay_minutes }}</span><span class="unit">min</span></span></td><td>{{ r.reported_at }}</td></tr>
     {% endfor %}
   </table></div>
   {% else %}
@@ -69,9 +69,9 @@
     <p class="eyebrow">Test configuration</p>
     <h2>Sample data</h2>
   </div>
-  <p>Replace everything with a small simulated road network. This erases all current roads, intersections and reports.</p>
-  <form method="post" action="{{ url_for('load_sample') }}" onsubmit="return confirm('This will erase all current data and load the sample data. Continue?')">
-    <button class="btn">Load sample data</button>
+  <p>Add or update the sample road network and demonstration reports. Existing custom roads, intersections, and reports are preserved.</p>
+  <form method="post" action="{{ url_for('load_sample') }}">
+    <button class="btn">Add / Update Sample Network &amp; Reports</button>
   </form>
 </section>
 
