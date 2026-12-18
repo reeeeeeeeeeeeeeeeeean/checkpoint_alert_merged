@@ -369,16 +369,35 @@ def delete_report(report_id):
 
 # ---------------- sample data ----------------
 
+
 def create_database_backup():
-    """Create a timestamped copy before the sample network is changed."""
+    """Create a timestamped SQLite backup locally.
+    
+    Skip file backups on Vercel because production uses
+    PostgreSQL through Neon and the deployment filesystem
+    is read-only.
+    """
+
+    # Skip SQLite file backups in production.
+    if os.environ.get("VERCEL") == "1" or os.environ.get("DATABASE_URL"):
+        print("Skipping SQLite backup: production uses PostgreSQL.")
+        return None
+
+    # No local database file to back up.
     if not os.path.exists(DB_FILE):
         return None
 
     backup_dir = os.path.join(os.path.dirname(DB_FILE), "backups")
     os.makedirs(backup_dir, exist_ok=True)
+
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
-    backup_path = os.path.join(backup_dir, f"checkpoint_alert_{timestamp}.db")
+    backup_path = os.path.join(
+        backup_dir,
+        f"checkpoint_alert_{timestamp}.db"
+    )
+
     shutil.copy2(DB_FILE, backup_path)
+
     print(f"Database backup created: {backup_path}")
     return backup_path
 
