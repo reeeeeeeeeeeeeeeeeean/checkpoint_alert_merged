@@ -1,0 +1,113 @@
+
+{% extends "base.html" %}
+
+{% block title %}How It Works | Checkpoint Alert{% endblock %}
+
+{% block content %}
+
+<div class="info-content-page">
+
+    <section class="info-content-hero">
+        <div class="info-content-eyebrow">Understanding the system</div>
+        <h1>How It Works</h1>
+
+        <p>
+            Checkpoint Alert brings road information, checkpoint reports,
+            and route assistance together in one platform. Its features
+            work together to help users understand available roads and
+            make more informed travel decisions.
+        </p>
+    </section>
+
+    <section class="info-content-section">
+        <div class="info-content-section-heading">
+            <span>Three main features</span>
+            <h2>How the system works</h2>
+        </div>
+
+        <div class="info-content-grid">
+
+            <article class="info-content-card">
+                <h3>01. Road Network</h3>
+                <p>
+                    The system stores intersections and the roads connecting
+                    them. Each road contains information such as its starting
+                    point, destination, distance, and whether it is one-way
+                    or two-way.
+                </p>
+            </article>
+
+            <article class="info-content-card">
+                <h3>02. Checkpoint Reporting</h3>
+                <p>
+                    Users can record checkpoint information on a particular
+                    road. Reports include a description, status, and an
+                    estimated delay in minutes. Reports can be marked Active
+                    or Cleared.
+                </p>
+            </article>
+
+            <article class="info-content-card">
+                <h3>03. Route Assistance</h3>
+                <p>
+                    Users select their starting intersection and destination.
+                    The system examines the available road connections and
+                    calculates a route based on estimated travel time and
+                    recorded delays from Active checkpoint reports.
+                </p>
+            </article>
+
+            <article class="info-content-card">
+                <h3>04. Route Results</h3>
+                <p>
+                    The results show the selected route, its road segments,
+                    total distance, estimated driving time, and recorded
+                    checkpoint delays along the route.
+                </p>
+            </article>
+
+        </div>
+    </section>
+
+    <section class="info-content-section">
+        <div class="info-content-section-heading">
+            <span>Behind the calculations</span>
+            <h2>How routes are evaluated</h2>
+        </div>
+
+        <ul class="info-content-list">
+            <li>
+                <strong>01</strong>
+                The system identifies the intersections and road connections
+                stored in its database.
+            </li>
+            <li>
+                <strong>02</strong>
+                It uses an assumed average travel speed of 30 km/h to estimate
+                driving time.
+            </li>
+            <li>
+                <strong>03</strong>
+                Delays from Active checkpoint reports are included in the
+                estimated travel time.
+            </li>
+            <li>
+                <strong>04</strong>
+                The route algorithm compares available paths and selects
+                the route with the lowest estimated total travel time.
+            </li>
+        </ul>
+    </section>
+
+    <section class="info-content-note">
+        <h2>A quick reminder</h2>
+        <p>
+            Route results depend on the road network and checkpoint
+            information currently stored in the system. Estimated travel
+            times are not guarantees of actual road conditions.
+        </p>
+    </section>
+
+</div>
+
+{% endblock %}

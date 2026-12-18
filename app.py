@@ -170,6 +170,34 @@ def dashboard():
         active_total=len(active),
         active_reports=active[:6])
 
+# =============== ABOUT AND TEAM PAGES ===============
+@app.route("/about")
+def about_page():
+    return render_template("about.html")
+
+
+@app.route("/team")
+def team_page():
+    return render_template("team.html")
+
+@app.route("/how-it-works")
+def how_it_works_page():
+    return render_template("how_it_works.html")
+
+
+@app.route("/safety")
+def safety_page():
+    return render_template("safety.html")
+
+
+@app.route("/project-info")
+def project_info_page():
+    return render_template("project_info.html")
+
+
+@app.route("/contact")
+def contact_page():
+    return render_template("contact.html")
 
 @app.route("/load-sample", methods=["POST"])
 def load_sample():

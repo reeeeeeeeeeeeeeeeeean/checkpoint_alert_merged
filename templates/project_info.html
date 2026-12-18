@@ -1,0 +1,138 @@
+
+{% extends "base.html" %}
+
+{% block title %}Project Information | Checkpoint Alert{% endblock %}
+
+{% block content %}
+
+<div class="info-content-page">
+
+    <section class="info-content-hero">
+        <div class="info-content-eyebrow">Academic project profile</div>
+        <h1>Project Information</h1>
+
+        <p>
+            Checkpoint Alert is a student-developed web application
+            created as part of the Bachelor of Science in Computer
+            Engineering program at the Polytechnic University of the
+            Philippines – Sta. Maria, Bulacan Campus.
+        </p>
+
+        <p>
+            The project combines web development and fundamental
+            computer science concepts to organize road information,
+            manage checkpoint reports, and provide route assistance.
+        </p>
+    </section>
+
+    <section class="info-content-section">
+        <div class="info-content-section-heading">
+            <span>Project overview</span>
+            <h2>At a Glance</h2>
+        </div>
+
+        <div class="info-content-grid">
+
+            <article class="info-content-card">
+                <h3>Project Name</h3>
+                <p>Checkpoint Alert</p>
+            </article>
+
+            <article class="info-content-card">
+                <h3>Institution</h3>
+                <p>
+                    Polytechnic University of the Philippines –
+                    Sta. Maria, Bulacan Campus
+                </p>
+            </article>
+
+            <article class="info-content-card">
+                <h3>Academic Program</h3>
+                <p>Bachelor of Science in Computer Engineering</p>
+            </article>
+
+            <article class="info-content-card">
+                <h3>Project Category</h3>
+                <p>Web-Based Road Operations and Traffic Monitoring System</p>
+            </article>
+
+        </div>
+    </section>
+
+    <section class="info-content-section">
+        <div class="info-content-section-heading">
+            <span>Technical foundation</span>
+            <h2>Technologies & Concepts</h2>
+        </div>
+
+        <div class="info-content-grid">
+
+            <article class="info-content-card">
+                <h3>Flask & Python</h3>
+                <p>
+                    Used to handle application routes, system operations,
+                    data processing, and communication between the
+                    website and its backend.
+                </p>
+            </article>
+
+            <article class="info-content-card">
+                <h3>SQLite Database</h3>
+                <p>
+                    Stores the intersections, roads, and checkpoint
+                    reports used by the application.
+                </p>
+            </article>
+
+            <article class="info-content-card">
+                <h3>Graph Data Structure</h3>
+                <p>
+                    Represents the road network through intersections
+                    as vertices and road connections as edges.
+                </p>
+            </article>
+
+            <article class="info-content-card">
+                <h3>Linked Lists & Sets</h3>
+                <p>
+                    Linked lists organize checkpoint reports associated
+                    with roads, while sets help track active report
+                    descriptions and prevent duplicates.
+                </p>
+            </article>
+
+            <article class="info-content-card">
+                <h3>Dijkstra's Algorithm</h3>
+                <p>
+                    Evaluates available paths to determine a route with
+                    the lowest estimated travel time, including recorded
+                    checkpoint delays.
+                </p>
+            </article>
+
+            <article class="info-content-card">
+                <h3>MinHeap</h3>
+                <p>
+                    Supports the route-finding process by organizing
+                    candidate intersections according to their current
+                    estimated travel costs.
+                </p>
+            </article>
+
+        </div>
+    </section>
+
+    <section class="info-content-note">
+        <h2>Built through learning and collaboration.</h2>
+        <p>
+            Checkpoint Alert serves as an application of programming,
+            data structures, algorithms, database management, and
+            collaborative software development. It reflects the team's
+            effort to turn classroom concepts into a practical
+            application inspired by everyday road experiences.
+        </p>
+    </section>
+
+</div>
+
+{% endblock %}

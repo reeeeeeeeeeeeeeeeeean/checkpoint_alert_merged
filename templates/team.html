@@ -1,0 +1,592 @@
+
+{% extends "base.html" %}
+
+{% block title %}Our Team | Checkpoint Alert{% endblock %}
+
+{% block content %}
+
+<style>
+/* =========================================
+   TEAM PAGE
+========================================= */
+
+.team-page {
+    width: min(1500px, 96%);
+    margin: 0 auto;
+    padding: 35px 18px 60px;
+    color: #f4f6ff;
+}
+
+.team-section-title {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.team-section-title span {
+    display: block;
+    color: #8eafff;
+    font-size: .75rem;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 9px;
+}
+
+.team-section-title h2 {
+    color: #fff;
+    font-size: clamp(1.6rem, 3vw, 2.2rem);
+    margin: 0;
+}
+
+.team-intro {
+    max-width: 900px;
+    margin: 0 auto 35px;
+    text-align: center;
+    color: #c3cee2;
+    font-size: .95rem;
+    line-height: 1.85;
+}
+
+/* =========================================
+   MEMBER GRID
+========================================= */
+
+.team-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 15px;
+    align-items: stretch;
+}
+
+/* =========================================
+   MEMBER CARDS AND ORIGINAL COLORS
+========================================= */
+
+.member-card {
+    --card-rgb: 220, 203, 250;
+
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+
+    background: rgba(var(--card-rgb), .48);
+    border: 1px solid rgba(255, 255, 255, .28);
+    border-radius: 19px;
+
+    box-shadow: 0 8px 25px rgba(0, 0, 0, .13);
+}
+
+/* Rhianne - Lilac */
+.member-card:nth-child(1) {
+    --card-rgb: 220, 203, 250;
+}
+
+/* Paula - Light Blue */
+.member-card:nth-child(2) {
+    --card-rgb: 200, 232, 250;
+}
+
+/* Miriya - Purple */
+.member-card:nth-child(3) {
+    --card-rgb: 201, 178, 234;
+}
+
+/* Lorraine - Light Pink */
+.member-card:nth-child(4) {
+    --card-rgb: 248, 214, 227;
+}
+
+/* =========================================
+   MEMBER INFORMATION
+========================================= */
+
+.member-content {
+    padding: 23px 17px 15px;
+    text-align: center;
+
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.member-number {
+    color: #51466b;
+    font-size: .68rem;
+    font-weight: 800;
+    letter-spacing: 1.3px;
+    margin-bottom: 12px;
+}
+
+.member-card h3 {
+    color: #252139;
+    font-size: 1.05rem;
+    line-height: 1.4;
+    margin: 0 0 9px;
+}
+
+.member-role {
+    color: #403954;
+    font-size: .82rem;
+    font-weight: 700;
+    line-height: 1.6;
+    margin-bottom: 12px;
+}
+
+.member-bike {
+    display: inline-block;
+    align-self: center;
+    padding: 7px 11px;
+    margin-bottom: 15px;
+    border-radius: 8px;
+
+    background: rgba(255, 255, 255, .42);
+    color: #38334e;
+
+    font-size: .78rem;
+    font-weight: 600;
+}
+
+.member-card p {
+    color: #383449;
+    font-size: .86rem;
+    line-height: 1.75;
+    margin: 0 0 13px;
+}
+
+/* =========================================
+   PHOTO AREA
+   REAL TRANSPARENCY GRADIENT
+========================================= */
+
+.member-photo-wrap {
+    position: relative;
+    width: 100%;
+    height: 290px;
+    margin-top: auto;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: transparent;
+}
+
+/* The image itself fades in.
+   The member card's original color shows through. */
+
+.member-photo {
+    display: block;
+    width: 100%;
+    height: 100%;
+
+    object-fit: cover;
+    object-position: center 25%;
+
+    -webkit-mask-image: linear-gradient(
+        to bottom,
+        transparent 0%,
+        rgba(0, 0, 0, .12) 7%,
+        rgba(0, 0, 0, .35) 14%,
+        rgba(0, 0, 0, .70) 21%,
+        #000 28%
+    );
+
+    mask-image: linear-gradient(
+        to bottom,
+        transparent 0%,
+        rgba(0, 0, 0, .12) 7%,
+        rgba(0, 0, 0, .35) 14%,
+        rgba(0, 0, 0, .70) 21%,
+        #000 28%
+    );
+}
+
+/* Placeholder for Miriya until her photo is uploaded */
+
+.member-photo-placeholder {
+    width: 100%;
+    height: 100%;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    color: #51466b;
+    font-size: .72rem;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+
+    background: rgba(var(--card-rgb), .25);
+}
+
+/* =========================================
+   FUNNY CURRENT STATUS NOTES
+   SOLID COLOR BLOCK
+========================================= */
+
+.member-status {
+    flex-shrink: 0;
+    min-height: 76px;
+    padding: 14px 13px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    text-align: center;
+
+    background: rgb(var(--card-rgb));
+    border-top: 1px solid rgba(70, 60, 100, .18);
+
+    color: #38334e;
+    font-size: .81rem;
+    font-weight: 700;
+    line-height: 1.65;
+}
+
+/* =========================================
+   TEAM REMINDER
+========================================= */
+
+.team-note {
+    margin-top: 35px;
+    padding: 28px 30px;
+
+    border: 1px solid rgba(117, 157, 255, .2);
+    border-radius: 18px;
+
+    background: linear-gradient(
+        135deg,
+        rgba(34, 67, 120, .5),
+        rgba(15, 27, 49, .8)
+    );
+}
+
+.team-note h2 {
+    color: #fff;
+    margin: 0 0 12px;
+    font-size: 1.35rem;
+}
+
+.team-note p {
+    color: #c3cee2;
+    line-height: 1.85;
+    margin: 0;
+}
+
+/* =========================================
+   RESPONSIVE LAYOUT
+========================================= */
+
+@media (max-width: 1100px) {
+    .team-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 650px) {
+    .team-page {
+        width: 100%;
+        padding: 25px 13px 40px;
+    }
+
+    .team-grid {
+        grid-template-columns: 1fr;
+        gap: 18px;
+    }
+
+    .member-photo-wrap {
+        height: 350px;
+    }
+
+    .member-content {
+        padding: 22px 19px 15px;
+    }
+
+    .team-note {
+        padding: 23px 20px;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .member-card {
+        transition: transform .25s ease, box-shadow .25s ease;
+    }
+
+    .member-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 30px rgba(0, 0, 0, .2);
+    }
+}
+</style>
+
+
+<div class="team-page">
+
+    <!-- PAGE INTRO -->
+
+    <section class="team-section-title">
+        <span>The people behind the project</span>
+        <h2>Meet the Team</h2>
+    </section>
+
+    <p class="team-intro">
+        Four students, one project, and several questionable riding habits.
+        We are Computer Engineering students from the Polytechnic University
+        of the Philippines – Sta. Maria, Bulacan Campus, working together to
+        bring Checkpoint Alert to life.
+        <br><br>
+        Each member contributes to the planning, programming, design, and
+        development of the system. Outside the project, we share motorcycles,
+        road trips, and the occasional need for reminders about basic road
+        safety. Somehow, all of that became part of the inspiration behind
+        this project.
+    </p>
+
+
+    <!-- MEMBER CARDS -->
+
+    <section class="team-grid">
+
+        <!-- =================================
+             01 - RHIANNE CARLA ONG
+        ================================== -->
+
+        <article class="member-card">
+
+            <div class="member-content">
+
+                <div class="member-number">
+                    01 / PROJECT LEADER
+                </div>
+
+                <h3>RHIANNE CARLA ONG</h3>
+
+                <div class="member-role">
+                    Project Leader · Main Rider
+                </div>
+
+                <div class="member-bike">
+                    Honda Click V4 SE
+                </div>
+
+                <p>
+                    The project leader and the owner of two helmets
+                    that somehow don't always make it to the actual ride.
+                </p>
+
+                <p>
+                    Enjoys off-road rides, much to the disappointment
+                    of the motorcycle's suspension and tires. Has also
+                    experienced two unfortunate semplang incidents —
+                    apparently, experience points come at a price.
+                </p>
+
+            </div>
+
+            <div class="member-photo-wrap">
+                <img
+                    src="{{ url_for('static', filename='images/Ong.jpeg') }}"
+                    alt="Rhianne Carla Ong"
+                    class="member-photo"
+                >
+            </div>
+
+            <div class="member-status">
+                Current status: Leading the project and hoping
+                the motorcycle survives the next adventure.
+            </div>
+
+        </article>
+
+
+        <!-- =================================
+             02 - PAULA NICOLE T. CORTEL
+        ================================== -->
+
+        <article class="member-card">
+
+            <div class="member-content">
+
+                <div class="member-number">
+                    02 / LEAD PROGRAMMER
+                </div>
+
+                <h3>PAULA NICOLE T. CORTEL</h3>
+
+                <div class="member-role">
+                    Lead Programmer · Hybrid Rider / Passenger Princess
+                </div>
+
+                <div class="member-bike">
+                    Honda Click V4 (family-owned)
+                </div>
+
+                <p>
+                    The lead programmer who can work through code
+                    but still needs to negotiate with the motorcycle's
+                    actual owner before going for a ride.
+                </p>
+
+                <p>
+                    As a passenger, she's known for her enthusiastic
+                    "AHHHHHHHHH!" reactions, especially when the
+                    motorcycle starts slowing down.
+                </p>
+
+                <p>
+                    As a rider, the steering occasionally comes with
+                    its own choreography: weng we weng we weng.
+                </p>
+
+            </div>
+
+            <div class="member-photo-wrap">
+                <img
+                    src="{{ url_for('static', filename='images/pau.jpg') }}"
+                    alt="Paula Nicole T. Cortel"
+                    class="member-photo"
+                >
+            </div>
+
+            <div class="member-status">
+                Current status: Lead Programmer, part-time rider,
+                full-time negotiator.
+            </div>
+
+        </article>
+
+
+        <!-- =================================
+             03 - MIRIYA MARI TADA
+        ================================== -->
+
+        <article class="member-card">
+
+            <div class="member-content">
+
+                <div class="member-number">
+                    03 / PROGRAMMER & DESIGNER
+                </div>
+
+                <h3>MIRIYA MARI TADA</h3>
+
+                <div class="member-role">
+                    Programmer / Designer · Main Rider
+                </div>
+
+                <div class="member-bike">
+                    Yamaha Mio Gear
+                </div>
+
+                <p>
+                    A rider whose motorcycle has seen its fair share
+                    of adventures — and apparently, its fair share
+                    of maintenance concerns.
+                </p>
+
+                <p>
+                    With a worn-out flying ball and a damaged shock,
+                    the Mio Gear deserves a little rest.
+                </p>
+
+                <p>
+                    Known for enthusiastic overtaking and a riding
+                    style that keeps things interesting. Bringing a
+                    passenger along is also subject to the
+                    ever-changing terms and conditions of her mood.
+                </p>
+
+            </div>
+
+            <div class="member-photo-wrap">
+                <div class="member-photo-placeholder">
+                    Photo coming soon
+                </div>
+            </div>
+
+            <div class="member-status">
+                Current status: Coding, designing, and giving
+                the suspension another reason to suffer.
+            </div>
+
+        </article>
+
+
+        <!-- =================================
+             04 - MA. LORRAINE SARMIENTO
+        ================================== -->
+
+        <article class="member-card">
+
+            <div class="member-content">
+
+                <div class="member-number">
+                    04 / PROGRAMMER & DESIGNER
+                </div>
+
+                <h3>MA. LORRAINE SARMIENTO</h3>
+
+                <div class="member-role">
+                    Programmer / Designer · Passenger Princess
+                </div>
+
+                <p>
+                    The kind of passenger who can make an entire
+                    ride without saying much. So quiet, in fact,
+                    there's a possibility the rider might forget
+                    someone is sitting behind them.
+                </p>
+
+                <p>
+                    No unnecessary noise, no dramatic reactions,
+                    and no complaints. Just peacefully existing
+                    throughout the journey.
+                </p>
+
+            </div>
+
+            <div class="member-photo-wrap">
+                <img
+                    src="{{ url_for('static', filename='images/lorre.jpg') }}"
+                    alt="Ma. Lorraine Sarmiento"
+                    class="member-photo"
+                >
+            </div>
+
+            <div class="member-status">
+                Current status: Present during the ride.
+                Hopefully remembered before leaving.
+            </div>
+
+        </article>
+
+    </section>
+
+
+    <!-- TEAM SAFETY NOTE -->
+
+    <section class="team-note">
+
+        <h2>A little reminder from the team</h2>
+
+        <p>
+            For all the jokes about our riding habits, we recognize
+            that road safety is no laughing matter. Wearing a helmet,
+            maintaining a motorcycle, following traffic regulations,
+            and preparing before every trip are responsibilities
+            every rider should take seriously.
+
+            <br><br>
+
+            Checkpoint Alert is our way of contributing something
+            useful to the community while learning and developing
+            as future Computer Engineers. We may have our own
+            kamote moments, but that doesn't mean we should stop
+            learning to become better and more responsible road users.
+        </p>
+
+    </section>
+
+</div>
+
+{% endblock %}

@@ -5,104 +5,190 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Checkpoint Alert{% endblock %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261211">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261218">
 </head>
 
 <body class="{% if request.endpoint == 'dashboard' %}dashboard-layout{% else %}inner-layout{% endif %}">
 
   {% set ep = request.endpoint %}
 
-  {% if ep == 'dashboard' %}
-
-  <!-- DASHBOARD: HORIZONTAL NAVIGATION -->
+  <!-- SHARED TOP NAVIGATION -->
   <header class="dashboard-topbar">
-    <div class="dashboard-topbar-brand">
+
+    <a href="{{ url_for('dashboard') }}" class="dashboard-topbar-brand">
       <span class="brand-mark" aria-hidden="true">CA</span>
-      <div>
+      <span class="brand-group">
         <span class="brand">Checkpoint Alert</span>
         <span class="brand-subtitle">Road operations</span>
-      </div>
-    </div>
+      </span>
+    </a>
 
+    <!-- MAIN NAVIGATION -->
     <nav class="dashboard-topnav" aria-label="Main navigation">
 
       <a href="{{ url_for('dashboard') }}"
-         class="{{ 'active' if ep == 'dashboard' }}">
+         class="{{ 'active' if ep == 'dashboard' else '' }}">
         Dashboard
       </a>
 
-      <a href="{{ url_for('roads_page') }}">
+      <a href="{{ url_for('roads_page') }}"
+         class="{{ 'active' if ep in ('roads_page', 'edit_road', 'edit_intersection') else '' }}">
         Roads
       </a>
 
-      <a href="{{ url_for('checkpoints_page') }}">
+      <a href="{{ url_for('checkpoints_page') }}"
+         class="{{ 'active' if ep in ('checkpoints_page', 'edit_checkpoint') else '' }}">
         Checkpoints
       </a>
 
-      <a href="{{ url_for('route_page') }}">
+      <a href="{{ url_for('route_page') }}"
+         class="{{ 'active' if ep == 'route_page' else '' }}">
         Route Assistance
       </a>
 
     </nav>
-  </header>
 
-  {% else %}
+    <!-- HAMBURGER MENU -->
+    <div class="topbar-menu">
 
-  <!-- OTHER PAGES: VERTICAL SIDEBAR -->
-  <aside class="sidebar">
+      <button
+        type="button"
+        class="menu-toggle"
+        id="menuToggle"
+        aria-label="Open menu"
+        aria-expanded="false"
+        aria-controls="menuDropdown">
 
-    <div class="sidebar-brand">
-      <span class="brand-mark" aria-hidden="true">CA</span>
-      <div>
-        <span class="brand">Checkpoint Alert</span>
-        <span class="brand-subtitle">Road operations</span>
+        <span></span>
+        <span></span>
+        <span></span>
+
+      </button>
+
+      <div class="menu-dropdown" id="menuDropdown" hidden>
+
+        <div class="menu-heading">MORE INFORMATION</div>
+
+        <a href="{{ url_for('about_page') }}">
+          <span class="menu-title">About Checkpoint Alert</span>
+          <span class="menu-description">Learn about the project</span>
+        </a>
+
+        <a href="{{ url_for('how_it_works_page') }}">
+          <span class="menu-title">How It Works</span>
+          <span class="menu-description">Understand the system features</span>
+        </a>
+
+        <a href="{{ url_for('safety_page') }}">
+          <span class="menu-title">Safety & Privacy</span>
+          <span class="menu-description">Responsible reporting information</span>
+        </a>
+
+        <a href="{{ url_for('team_page') }}">
+          <span class="menu-title">Our Team</span>
+          <span class="menu-description">Project members and roles</span>
+        </a>
+
+        <a href="{{ url_for('project_info_page') }}">
+          <span class="menu-title">Project Information</span>
+          <span class="menu-description">Purpose and project background</span>
+        </a>
+
+        <a href="{{ url_for('contact_page') }}">
+          <span class="menu-title">Contact & Feedback</span>
+          <span class="menu-description">Send feedback about the project</span>
+        </a>
+
       </div>
+
     </div>
 
-    <nav class="sidebar-nav" aria-label="Main navigation">
-
-      <a href="{{ url_for('dashboard') }}">
-        <span class="nav-label">Dashboard</span>
-      </a>
-
-      <a href="{{ url_for('roads_page') }}"
-         class="{{ 'active' if ep in ('roads_page', 'edit_road', 'edit_intersection') }}">
-        <span class="nav-label">Roads</span>
-      </a>
-
-      <a href="{{ url_for('checkpoints_page') }}"
-         class="{{ 'active' if ep in ('checkpoints_page', 'edit_checkpoint') }}">
-        <span class="nav-label">Checkpoints</span>
-      </a>
-
-      <a href="{{ url_for('route_page') }}"
-         class="{{ 'active' if ep == 'route_page' }}">
-        <span class="nav-label">Route Assistance</span>
-      </a>
-
-    </nav>
-
-    <div class="sidebar-status">
-      <span class="status-dot" aria-hidden="true"></span>
-      <span>System online</span>
-    </div>
-
-  </aside>
-
-  {% endif %}
+  </header>
 
   <!-- PAGE CONTENT -->
   <main class="app-main">
 
+    <!-- FLASH MESSAGES -->
     {% with messages = get_flashed_messages(with_categories=true) %}
-      {% for category, message in messages %}
-        <div class="flash {{ category }}">{{ message }}</div>
-      {% endfor %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="flash-message {{ category }}">
+            {{ message }}
+          </div>
+        {% endfor %}
+      {% endif %}
     {% endwith %}
 
+    <!-- INDIVIDUAL PAGE CONTENT -->
     {% block content %}{% endblock %}
 
   </main>
+
+  <!-- HAMBURGER INTERACTION -->
+  <script>
+    const menuToggle = document.getElementById("menuToggle");
+    const menuDropdown = document.getElementById("menuDropdown");
+
+    if (menuToggle && menuDropdown) {
+
+      menuToggle.addEventListener("click", function () {
+        const isOpen = !menuDropdown.hidden;
+
+        menuDropdown.hidden = isOpen;
+        menuToggle.setAttribute("aria-expanded", String(!isOpen));
+        menuToggle.setAttribute(
+          "aria-label",
+          isOpen ? "Open menu" : "Close menu"
+        );
+        menuToggle.classList.toggle("is-open", !isOpen);
+      });
+
+      document.addEventListener("click", function (event) {
+        if (
+          !menuToggle.contains(event.target) &&
+          !menuDropdown.contains(event.target)
+        ) {
+          menuDropdown.hidden = true;
+          menuToggle.setAttribute("aria-expanded", "false");
+          menuToggle.setAttribute("aria-label", "Open menu");
+          menuToggle.classList.remove("is-open");
+        }
+      });
+
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") {
+          menuDropdown.hidden = true;
+          menuToggle.setAttribute("aria-expanded", "false");
+          menuToggle.setAttribute("aria-label", "Open menu");
+          menuToggle.classList.remove("is-open");
+        }
+      });
+
+    }
+  </script>
+
+  <!-- AUTOMATIC FLASH MESSAGE DISMISSAL -->
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+      const messages = document.querySelectorAll(".flash-message");
+
+      messages.forEach(function (message) {
+
+        setTimeout(function () {
+
+          message.classList.add("fade-out");
+
+          setTimeout(function () {
+            message.remove();
+          }, 500);
+
+        }, 4000);
+
+      });
+
+    });
+  </script>
 
 </body>
 </html>

@@ -1,13 +1,15 @@
+
 """database.py - everything that talks to SQLite lives here."""
 import os
 import sqlite3
+from datetime import datetime
 
 DB_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "checkpoint_alert.db")
 
 
 def get_connection():
     conn = sqlite3.connect(DB_FILE)
-    conn.row_factory = sqlite3.Row            # lets us use row["name"]
+    conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
 
@@ -68,24 +70,32 @@ def get_intersection(intersection_id):
 
 
 def intersection_name_exists(name, ignore_id=0):
-    rows = run_query("SELECT id FROM intersections WHERE lower(name) = lower(?) AND id != ?",
-                     (name, ignore_id))
+    rows = run_query(
+        "SELECT id FROM intersections WHERE lower(name) = lower(?) AND id != ?",
+        (name, ignore_id)
+    )
     return len(rows) > 0
 
 
 def add_intersection(name, description):
-    return run_change("INSERT INTO intersections (name, description) VALUES (?, ?)",
-                      (name, description))
+    return run_change(
+        "INSERT INTO intersections (name, description) VALUES (?, ?)",
+        (name, description)
+    )
 
 
 def update_intersection(intersection_id, name, description):
-    run_change("UPDATE intersections SET name = ?, description = ? WHERE id = ?",
-               (name, description, intersection_id))
+    run_change(
+        "UPDATE intersections SET name = ?, description = ? WHERE id = ?",
+        (name, description, intersection_id)
+    )
 
 
 def count_roads_at_intersection(intersection_id):
-    rows = run_query("SELECT COUNT(*) AS total FROM roads WHERE start_id = ? OR end_id = ?",
-                     (intersection_id, intersection_id))
+    rows = run_query(
+        "SELECT COUNT(*) AS total FROM roads WHERE start_id = ? OR end_id = ?",
+        (intersection_id, intersection_id)
+    )
     return rows[0]["total"]
 
 
@@ -111,7 +121,6 @@ def get_road(road_id):
     return None
 
 
-
 def road_exists(start_id, end_id, ignore_id=0):
     """Check for a road in either direction."""
     rows = run_query("""
@@ -129,8 +138,11 @@ def road_exists(start_id, end_id, ignore_id=0):
 
 
 def add_road(start_id, end_id, distance_km, one_way):
-    return run_change("INSERT INTO roads (start_id, end_id, distance_km, one_way) VALUES (?, ?, ?, ?)",
-                      (start_id, end_id, distance_km, one_way))
+    return run_change(
+        "INSERT INTO roads (start_id, end_id, distance_km, one_way) VALUES (?, ?, ?, ?)",
+        (start_id, end_id, distance_km, one_way)
+    )
+
 
 def get_or_create_intersection(name, description=""):
     """Reuse an intersection if it already exists; otherwise create it."""
@@ -187,12 +199,14 @@ def add_road_if_missing(start_name, end_name, distance_km, one_way=0):
 
 
 def update_road(road_id, start_id, end_id, distance_km, one_way):
-    run_change("UPDATE roads SET start_id = ?, end_id = ?, distance_km = ?, one_way = ? WHERE id = ?",
-               (start_id, end_id, distance_km, one_way, road_id))
+    run_change(
+        "UPDATE roads SET start_id = ?, end_id = ?, distance_km = ?, one_way = ? WHERE id = ?",
+        (start_id, end_id, distance_km, one_way, road_id)
+    )
 
 
 def delete_road(road_id):
-    run_change("DELETE FROM roads WHERE id = ?", (road_id,))   # its reports are deleted too
+    run_change("DELETE FROM roads WHERE id = ?", (road_id,))
 
 
 # ---------------- checkpoint reports ----------------
@@ -206,14 +220,17 @@ def get_report(report_id):
 
 
 def add_report(road_id, description, delay_minutes, status, reported_at):
-    return run_change("""INSERT INTO reports (road_id, description, delay_minutes, status, reported_at)
-                         VALUES (?, ?, ?, ?, ?)""",
-                      (road_id, description, delay_minutes, status, reported_at))
+    return run_change("""
+        INSERT INTO reports (road_id, description, delay_minutes, status, reported_at)
+        VALUES (?, ?, ?, ?, ?)
+    """, (road_id, description, delay_minutes, status, reported_at))
 
 
 def update_report(report_id, road_id, description, delay_minutes, status):
-    run_change("""UPDATE reports SET road_id = ?, description = ?, delay_minutes = ?, status = ?
-                  WHERE id = ?""", (road_id, description, delay_minutes, status, report_id))
+    run_change("""
+        UPDATE reports SET road_id = ?, description = ?, delay_minutes = ?, status = ?
+        WHERE id = ?
+    """, (road_id, description, delay_minutes, status, report_id))
 
 
 def delete_report(report_id):
@@ -221,94 +238,275 @@ def delete_report(report_id):
 
 
 # ---------------- sample data ----------------
+
 def load_sample_data():
-    """Erase everything and fill the database with a small simulated road network."""
+    """
+    Reset the database, rebuild the complete sample road network,
+    and insert simulated checkpoint reports for demonstration.
+    """
+
     conn = get_connection()
+
+    # Clear old records before rebuilding the sample database.
     conn.execute("DELETE FROM reports")
     conn.execute("DELETE FROM roads")
     conn.execute("DELETE FROM intersections")
-    conn.execute("DELETE FROM sqlite_sequence")        # ids start from 1 again
+    conn.execute("DELETE FROM sqlite_sequence")
+
     ids = {}
-    names = ["PUP Santa Maria Gate", "Pulong Buhangin Junction", "Santa Maria Town Proper",
-             "Balagtas Crossing", "Bocaue Exit", "Bocaue Town Proper",
-             "Marilao Interchange", "Meycauayan Terminal"]
+
+    # Original sample intersections.
+    names = [
+        "PUP Santa Maria Gate",
+        "Pulong Buhangin Junction",
+        "Santa Maria Town Proper",
+        "Balagtas Crossing",
+        "Bocaue Exit",
+        "Bocaue Town Proper",
+        "Marilao Interchange",
+        "Meycauayan Terminal"
+    ]
+
     for name in names:
-        ids[name] = conn.execute("INSERT INTO intersections (name, description) VALUES (?, ?)",
-                                 (name, "Simulated location")).lastrowid
-    # (from, to, distance in km, one_way)  - distances are made up for the simulation
-    roads = [("PUP Santa Maria Gate", "Pulong Buhangin Junction", 0.8, 0),
-             ("Pulong Buhangin Junction", "Santa Maria Town Proper", 2.5, 0),
-             ("Santa Maria Town Proper", "Balagtas Crossing", 4.0, 0),
-             ("Pulong Buhangin Junction", "Bocaue Exit", 5.5, 0),
-             ("Bocaue Exit", "Bocaue Town Proper", 1.5, 0),
-             ("Balagtas Crossing", "Bocaue Town Proper", 6.0, 0),
-             ("Bocaue Exit", "Marilao Interchange", 4.5, 1),
-             ("Bocaue Town Proper", "Marilao Interchange", 5.0, 0)]
-    road_ids = []
+        ids[name] = conn.execute(
+            "INSERT INTO intersections (name, description) VALUES (?, ?)",
+            (name, "Simulated location")
+        ).lastrowid
+
+    # Original sample roads.
+    # Removed the incorrect direct Pulong Buhangin-Santa Maria connection.
+    roads = []
+
     for start, end, km, one_way in roads:
-        road_ids.append(conn.execute(
-            "INSERT INTO roads (start_id, end_id, distance_km, one_way) VALUES (?, ?, ?, ?)",
-            (ids[start], ids[end], km, one_way)).lastrowid)
-    reports = [(3, "Police checkpoint, vehicles being inspected", 10, "Active", "2026-12-01 07:30"),
-               (2, "Checkpoint removed after inspection", 0, "Cleared", "2026-11-30 18:00"),
-               (6, "Inspection lane, traffic moving slowly", 15, "Active", "2026-12-01 08:10"),
-               (0, "ID check near the campus gate", 5, "Active", "2026-12-01 06:45")]
-    for index, desc, delay, status, when in reports:
-        conn.execute("""INSERT INTO reports (road_id, description, delay_minutes, status, reported_at)
-                        VALUES (?, ?, ?, ?, ?)""", (road_ids[index], desc, delay, status, when))
+        conn.execute(
+            """
+            INSERT INTO roads (start_id, end_id, distance_km, one_way)
+            VALUES (?, ?, ?, ?)
+            """,
+            (ids[start], ids[end], km, one_way)
+        )
+
     conn.commit()
     conn.close()
 
-    # add here expanded uhhh santa maria road network
+    # Rebuild the expanded Santa Maria road network.
     add_santa_maria_roads()
     update_intersection_descriptions()
+
+    # Each report is attached to a road using its intersection names.
+    sample_reports = [
+        (
+            "PUP Santa Maria Gate",
+            "Pulong Buhangin Junction",
+            "SIMULATED DEMO: Temporary checkpoint report for testing.",
+            10,
+            "Active"
+        ),
+        (
+            "Pulong Buhangin Junction",
+            "KM 37",
+            "SIMULATED DEMO: Traffic inspection report, moderate delay.",
+            15,
+            "Active"
+        ),
+        (
+            "KM 37",
+            "Caypombo",
+            "SIMULATED DEMO: Road monitoring report for route testing.",
+            5,
+            "Active"
+        ),
+        (
+            "Caypombo",
+            "Guyong",
+            "SIMULATED DEMO: Checkpoint report with estimated traffic delay.",
+            12,
+            "Active"
+        ),
+        (
+            "Guyong",
+            "Santa Maria Town Proper",
+            "SIMULATED DEMO: Temporary traffic monitoring report.",
+            8,
+            "Active"
+        ),
+        (
+            "Catmon",
+            "Pamahalaang Barangay Bulac",
+            "SIMULATED DEMO: Checkpoint activity report for testing.",
+            10,
+            "Active"
+        ),
+        (
+            "Bulac Chapel",
+            "Pamahalaang Barangay Bulac",
+            "SIMULATED DEMO: Inspection report, traffic moving slowly.",
+            15,
+            "Active"
+        ),
+        (
+            "Pamahalaang Barangay Bulac",
+            "Kanto Kaylawig",
+            "SIMULATED DEMO: Temporary road monitoring report.",
+            5,
+            "Active"
+        ),
+        (
+            "Kanto Kaylawig",
+            "Ramcar",
+            "SIMULATED DEMO: Checkpoint report with moderate delay.",
+            20,
+            "Active"
+        ),
+        (
+            "Ramcar",
+            "Binayuyo",
+            "SIMULATED DEMO: Traffic inspection report for demonstration.",
+            10,
+            "Active"
+        ),
+        (
+            "Catmon Bridge",
+            "San Jose Patag",
+            "SIMULATED DEMO: Temporary checkpoint report.",
+            15,
+            "Active"
+        ),
+        (
+            "San Jose Patag",
+            "Dr. Cabuco Hospital",
+            "SIMULATED DEMO: Road monitoring report for testing.",
+            5,
+            "Active"
+        ),
+        (
+            "Dr. Cabuco Hospital",
+            "Burgundy Homes",
+            "SIMULATED DEMO: Previous checkpoint report, now cleared.",
+            0,
+            "Cleared"
+        ),
+        (
+            "Balasing",
+            "San Jose Patag",
+            "SIMULATED DEMO: Previous traffic inspection, now cleared.",
+            0,
+            "Cleared"
+        )
+    ]
+
+    conn = get_connection()
+    reported_at = datetime.now().strftime("%Y-%m-%d %H:%M")
+
+    inserted_count = 0
+
+    for start_name, end_name, description, delay, status in sample_reports:
+
+        road = conn.execute(
+            """
+            SELECT r.id
+            FROM roads r
+            JOIN intersections s ON r.start_id = s.id
+            JOIN intersections e ON r.end_id = e.id
+            WHERE
+                (s.name = ? AND e.name = ?)
+                OR
+                (s.name = ? AND e.name = ?)
+            LIMIT 1
+            """,
+            (start_name, end_name, end_name, start_name)
+        ).fetchone()
+
+        if road is None:
+            print(
+                f"WARNING: Sample report road not found: "
+                f"{start_name} - {end_name}"
+            )
+            continue
+
+        conn.execute(
+            """
+            INSERT INTO reports
+            (road_id, description, delay_minutes, status, reported_at)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (
+                road["id"],
+                description,
+                delay,
+                status,
+                reported_at
+            )
+        )
+
+        inserted_count += 1
+
+    conn.commit()
+    conn.close()
+
+    print("Complete Santa Maria sample road network rebuilt.")
+    print(f"{inserted_count} simulated checkpoint reports inserted.")
+    print("Sample checkpoint reports include Active and Cleared statuses.")
 
 
 def add_santa_maria_roads():
     """
-    Add the Santa Maria road network without deleting existing roads.
+    Add the existing Santa Maria road network and the new
+    Bulac-Catmon-San Jose Patag route.
 
-    Distances marked ESTIMATED are provisional and should be
-    replaced with verified driving distances later.
+    Newly researched distances are provisional route estimates.
+    Replace them if more accurate local measurements become available.
     """
 
     roads = [
-
-        # MAIN ROUTE
+                # ==========================================
+        # PULONG BUHANGIN MAIN ROUTE
+        # ==========================================
         ("Garden Village", "Tierra De Santa Maria", 0.5),
         ("Tierra De Santa Maria", "Cityland", 0.6),
         ("Cityland", "Gulod", 0.7),
         ("Gulod", "PUP Santa Maria Gate", 0.5),
-
-        # This connection already exists in your database.
-        # The helper will skip it instead of duplicating it.
         ("PUP Santa Maria Gate", "Pulong Buhangin Junction", 0.8),
-
-        ("Pulong Buhangin Junction", "KM 37", 1.2),
+        ("Pulong Buhangin Junction", "Balasing", 3.09),
+        ("Balasing", "KM38 Road Bypass Junction", 1.2),
+        ("KM38 Road Bypass Junction", "Camella KM37 Bypass Junction", 0.4),
+        ("Camella KM37 Bypass Junction", "KM 37", 0.2),
         ("KM 37", "Caypombo", 3.5),
         ("Caypombo", "Guyong", 5.5),
         ("Guyong", "Santa Maria Town Proper", 2.6),
 
-        # BALASING SHORTCUT / BILUCAO BYPASS
-        ("KM 37", "Camella KM37 Bypass Junction", 0.2),
-        ("Camella KM37 Bypass Junction",
-         "KM38 Road Bypass Junction", 0.4),
-        ("KM38 Road Bypass Junction", "Balasing", 1.2),
+        #Route ng mga magagaling pakshet
+        ("Gulod", "Balasing", 3.2),
 
-        # BALASING - CATMON
-        ("Balasing", "Catmon", 3.0),
-
-        # CATMON - BULAC - PATAG
-        ("Santa Maria Town Proper", "Catmon", 6.0),
-        ("Catmon", "Bulac", 2.0),
-        ("Bulac", "San Jose Patag", 4.25),
-
-        # BALASING - SAN JOSE PATAG ROAD
-        ("Balasing", "San Jose Patag", 3.5),
-
+        # ==========================================
         # CAYPOMBO - MAG-ASAWANG SAPA
+        # ==========================================
         ("Caypombo", "Mag-asawang Sapa", 4.16),
         ("Mag-asawang Sapa", "Guyong", 2.0),
+
+        # ==========================================
+        # CATMON - BULAC ROUTE
+        # ==========================================
+        ("Balasing", "Catmon", 3.0),
+        ("Catmon", "7/11 Intersection", 2.0), #placeholder muna huhu, not yet accurate
+        ("Kanto Pa-Linawan", "Bulac Chapel", 0.75),
+        ("Bulac Chapel", "Pamahalaang Barangay Bulac", 0.77),
+        ("Pamahalaang Barangay Bulac", "Kanto Kaylawig", 0.49),
+        ("Kanto Kaylawig", "Ramcar", 2.83),
+        ("Ramcar", "Binayuyo", 2.52),
+        ("Binayuyo", "Catmon - Simbahang Malaki", 1.18),
+        ("Catmon - Simbahang Malaki", "7/11 Intersection", 0.89),
+        ("7/11 Intersection", "Pagsibol Village", 1.82),
+        ("Pagsibol Village", "Sapporo Intersection", 3.75),
+        ("Sapporo Intersection", "Catmon Bridge", 0.50),
+
+        # ==========================================
+        # SAN JOSE PATAG LANDMARKS
+        # ==========================================
+        ("Catmon Bridge", "San Jose Patag", 1.19),
+        ("San Jose Patag", "Dr. Cabuco Hospital", 0.37),
+        ("Dr. Cabuco Hospital", "Burgundy Homes", 0.57),
+        ("Burgundy Homes", "Santa Maria Town Proper", 6.89),
     ]
 
     for start_name, end_name, distance_km in roads:
@@ -321,10 +519,14 @@ def add_santa_maria_roads():
 
     print("Santa Maria road network added or already exists.")
 
+
 def update_intersection_descriptions():
-    """Replace generic intersection descriptions with location details."""
+    """Update descriptions of all sample intersections."""
 
     descriptions = {
+        # ==========================================
+        # EXISTING MAIN NETWORK
+        # ==========================================
         "PUP Santa Maria Gate":
             "PUP Sta. Maria campus entrance at Km 38, Sitio Gulod, Brgy. Pulong Buhangin.",
 
@@ -382,14 +584,53 @@ def update_intersection_descriptions():
         "Catmon":
             "Brgy. Catmon, along the Santa Maria-San Jose via Catmon road corridor.",
 
-        "Bulac":
-            "Brgy. Bulac, with local roads connecting toward San Jose Patag and other Santa Maria barangays.",
-
         "San Jose Patag":
             "Brgy. San Jose Patag, along the Santa Maria-San Jose road corridor.",
 
         "Mag-asawang Sapa":
             "Brgy. Mag-asawang Sapa, connected to the Caypombo-Mag-asawang Sapa road corridor.",
+
+        # ==========================================
+        # NEW BULAC - CATMON - SAN JOSE PATAG NODES
+        # ==========================================
+        "Kanto Pa-Linawan":
+            "Local road junction along the route toward Linawan, known in the area for frequent checkpoint activity.",
+
+        "Bulac Chapel":
+            "Chapel landmark along the local road in Barangay Bulac, Santa Maria, Bulacan.",
+
+        "Pamahalaang Barangay Bulac":
+            "Barangay government center of Barangay Bulac, Santa Maria, Bulacan.",
+
+        "Kanto Kaylawig":
+            "Local road junction serving the Kaylawig area.",
+
+        "Ramcar":
+            "Local road landmark in the Catmon area.",
+
+        "Binayuyo":
+            "Local area and road landmark in Catmon.",
+
+        "Catmon - Simbahang Malaki":
+            "Church landmark and nearby road junction in Catmon.",
+
+        "Pagsibol Village":
+            "Residential community in the Catmon area.",
+
+        "Sapporo Intersection":
+            "Local road junction near the Sapporo landmark.",
+
+        "Catmon Bridge":
+            "Bridge landmark along the Catmon-San Jose Patag road corridor.",
+
+        "Dr. Cabuco Hospital":
+            "Hospital landmark in Barangay San Jose Patag, Santa Maria, Bulacan.",
+
+        "Burgundy Homes":
+            "Residential subdivision in Barangay San Jose Patag, Santa Maria, Bulacan.",
+
+        "Dulong Bayan":
+            "Local area and road landmark in the San Jose Patag vicinity.",
     }
 
     for name, description in descriptions.items():

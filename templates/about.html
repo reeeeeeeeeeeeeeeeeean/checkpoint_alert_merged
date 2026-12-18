@@ -1,0 +1,270 @@
+
+{% extends "base.html" %}
+
+{% block title %}About | Checkpoint Alert{% endblock %}
+
+{% block content %}
+
+<style>
+  .info-page {
+    width: min(1100px, 92%);
+    margin: 55px auto 80px;
+    color: #e8eefc;
+  }
+
+  .info-hero {
+    padding: 55px 45px;
+    border: 1px solid rgba(117, 157, 255, 0.2);
+    border-radius: 24px;
+    background: linear-gradient(135deg, rgba(23, 49, 91, .94), rgba(9, 19, 39, .96));
+    box-shadow: 0 18px 55px rgba(0, 0, 0, .22);
+    margin-bottom: 35px;
+  }
+
+  .info-eyebrow {
+    color: #8db5ff;
+    font-size: .78rem;
+    font-weight: 800;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+
+  .info-hero h1 {
+    font-size: clamp(2.3rem, 6vw, 4rem);
+    line-height: 1.08;
+    margin: 15px 0;
+    color: #fff;
+  }
+
+  .info-hero h2 {
+    color: #a9c8ff;
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 22px;
+  }
+
+  .info-hero p,
+  .info-card p {
+    color: #c3cee2;
+    line-height: 1.85;
+  }
+
+  .info-section {
+    margin-top: 42px;
+  }
+
+  .info-section-heading {
+    margin-bottom: 20px;
+  }
+
+  .info-section-heading span {
+    color: #82adff;
+    font-size: .75rem;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .info-section-heading h2 {
+    color: #fff;
+    font-size: 1.8rem;
+    margin: 7px 0;
+  }
+
+  .info-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  .info-card {
+    padding: 27px;
+    border: 1px solid rgba(140, 170, 225, .15);
+    border-radius: 18px;
+    background: rgba(17, 31, 56, .72);
+  }
+
+  .info-card h3 {
+    color: #a9c8ff;
+    margin: 0 0 12px;
+    font-size: 1.2rem;
+  }
+
+  .info-card p {
+    margin: 0;
+  }
+
+  .objective-list {
+    display: grid;
+    gap: 13px;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+
+  .objective-list li {
+    display: flex;
+    gap: 13px;
+    align-items: flex-start;
+    padding: 17px 20px;
+    border: 1px solid rgba(140, 170, 225, .13);
+    border-radius: 13px;
+    background: rgba(17, 31, 56, .62);
+    color: #cbd6e9;
+    line-height: 1.7;
+  }
+
+  .objective-list li span {
+    color: #83adff;
+    font-weight: 900;
+  }
+
+  .info-closing {
+    margin-top: 42px;
+    padding: 30px;
+    text-align: center;
+    border-radius: 18px;
+    background: linear-gradient(135deg, rgba(34, 67, 120, .55), rgba(15, 27, 49, .8));
+    border: 1px solid rgba(117, 157, 255, .2);
+  }
+
+  .info-closing h2 {
+    color: #fff;
+    margin: 0 0 10px;
+  }
+
+  .info-closing p {
+    color: #c3cee2;
+    line-height: 1.8;
+    margin: 0;
+  }
+
+  @media (max-width: 700px) {
+    .info-page {
+      margin-top: 30px;
+    }
+
+    .info-hero {
+      padding: 35px 25px;
+    }
+
+    .info-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<div class="info-page">
+
+  <section class="info-hero">
+    <div class="info-eyebrow">Getting to know the project</div>
+    <h1>CHECKPOINT ALERT</h1>
+    <h2>Spreading the Gospel of Efficiency. Amen.</h2>
+
+    <p>
+      Checkpoint Alert is a web-based road operations and traffic monitoring
+      system developed by students of the Polytechnic University of the
+      Philippines – Sta. Maria, Bulacan Campus, taking up Bachelor of Science
+      in Computer Engineering.
+    </p>
+
+    <p>
+      The project focuses on making road information more accessible through
+      an organized road network, checkpoint reporting, and route assistance.
+      It aims to help riders and commuters make more informed decisions and
+      plan their journeys more efficiently.
+    </p>
+
+    <p>
+      The idea came from the team's own experiences as motorcycle riders and
+      passengers. Between forgetting helmets despite having some at home,
+      questionable overtaking decisions, unexpected road incidents, and
+      passengers who panic at the slightest hint of braking, the team has
+      gathered quite a collection of road experiences.
+    </p>
+
+    <p>
+      Somewhere between those experiences and our Computer Engineering
+      coursework, we thought: why not turn all of this into something useful?
+    </p>
+
+    <p>
+      And so, Checkpoint Alert was born. A project built around efficiency,
+      awareness, and the hope that everyone makes it to their destination
+      safely — including the developers themselves.
+    </p>
+  </section>
+
+  <section class="info-section">
+    <div class="info-section-heading">
+      <span>What drives us</span>
+      <h2>Our Mission & Vision</h2>
+    </div>
+
+    <div class="info-grid">
+      <article class="info-card">
+        <h3>Our Mission</h3>
+        <p>
+          To provide accessible road information and practical route
+          assistance that encourage informed travel, road awareness, and
+          more efficient journey planning.
+        </p>
+      </article>
+
+      <article class="info-card">
+        <h3>Our Vision</h3>
+        <p>
+          To contribute to a more informed and connected riding community
+          where road awareness, responsible travel, and accessible
+          information help make every journey safer and more efficient.
+        </p>
+      </article>
+    </div>
+  </section>
+
+  <section class="info-section">
+    <div class="info-section-heading">
+      <span>What we aim to accomplish</span>
+      <h2>Project Objectives</h2>
+    </div>
+
+    <ul class="objective-list">
+      <li>
+        <span>01</span>
+        Develop a digital road network containing intersections and their
+        road connections.
+      </li>
+      <li>
+        <span>02</span>
+        Provide a platform for recording and viewing checkpoint reports.
+      </li>
+      <li>
+        <span>03</span>
+        Offer route assistance based on the available road network.
+      </li>
+      <li>
+        <span>04</span>
+        Improve access to useful road information for riders and commuters.
+      </li>
+      <li>
+        <span>05</span>
+        Encourage responsible riding and better travel preparation.
+      </li>
+    </ul>
+  </section>
+
+  <section class="info-closing">
+    <h2>Efficiency with a purpose.</h2>
+    <p>
+      We may have our own kamote moments, but that doesn't mean we should
+      stop learning to become better and more responsible road users.
+      After all, efficiency isn't just about finding the fastest route.
+      It's about making it to the destination safely.
+      <br><br>
+      <strong>Checkpoint Alert — Spreading the Gospel of Efficiency. Amen.</strong>
+    </p>
+  </section>
+
+</div>
+
+{% endblock %}
