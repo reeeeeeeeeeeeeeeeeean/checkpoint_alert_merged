@@ -1,46 +1,245 @@
+
 {% extends "base.html" %}
 {% block title %}Route assistance - Checkpoint Alert{% endblock %}
 {% block content %}
+
 <h1>Route assistance</h1>
-<p>Finds the <strong>fastest</strong> route between two intersections (Dijkstra's algorithm with a min-heap). Travel time is the distance at an assumed {{ speed }} km/h plus the delay of every active checkpoint on the road.</p>
+<p>
+  Finds the <strong>fastest</strong> route between two intersections
+  (Dijkstra's algorithm with a min-heap). Travel time is the distance
+  at an assumed {{ speed }} km/h plus the delay of every active
+  checkpoint on the road.
+</p>
 
 {% if intersections|length >= 2 %}
-<form method="get" class="form-row">
-  <label>Start
-    <select name="start_id">{% for i in intersections %}<option value="{{ i.id }}" {{ 'selected' if i.id == start_id }}>{{ i.name }}</option>{% endfor %}</select>
+
+<form method="get" class="form-row" id="route-search-form">
+
+  {% set selected_start = namespace(name='') %}
+  {% set selected_end = namespace(name='') %}
+
+  {% for i in intersections %}
+    {% if i.id == start_id %}
+      {% set selected_start.name = i.name %}
+    {% endif %}
+    {% if i.id == end_id %}
+      {% set selected_end.name = i.name %}
+    {% endif %}
+  {% endfor %}
+
+  <label>
+    Start
+    <input
+      type="text"
+      id="start-search"
+      list="intersection-options"
+      placeholder="Search starting intersection..."
+      value="{{ selected_start.name }}"
+      autocomplete="off"
+      required
+    >
+    <input
+      type="hidden"
+      name="start_id"
+      id="start-id"
+      value="{{ start_id if start_id else '' }}"
+    >
   </label>
-  <label>Destination
-    <select name="end_id">{% for i in intersections %}<option value="{{ i.id }}" {{ 'selected' if i.id == end_id }}>{{ i.name }}</option>{% endfor %}</select>
+
+  <label>
+    Destination
+    <input
+      type="text"
+      id="destination-search"
+      list="intersection-options"
+      placeholder="Search destination..."
+      value="{{ selected_end.name }}"
+      autocomplete="off"
+      required
+    >
+    <input
+      type="hidden"
+      name="end_id"
+      id="end-id"
+      value="{{ end_id if end_id else '' }}"
+    >
   </label>
-  <button class="btn">Find fastest route</button>
+
+  <datalist id="intersection-options">
+    {% for i in intersections %}
+      <option value="{{ i.name }}" data-id="{{ i.id }}"></option>
+    {% endfor %}
+  </datalist>
+
+  <button type="submit" class="btn">Find fastest route</button>
+
 </form>
+
 {% else %}
-<p class="empty">Add at least two intersections on the Roads page to use route assistance.</p>
+<p class="empty">
+  Add at least two intersections on the Roads page to use route assistance.
+</p>
 {% endif %}
 
-{% if message %}<div class="flash error">{{ message }}</div>{% endif %}
+{% if message %}
+<div class="flash error">{{ message }}</div>
+{% endif %}
 
 {% if steps %}
 <section>
-  <h2 class="numeric-value"><span>Fastest route:</span><span class="number">{{ total_minutes }}</span><span class="unit">min</span></h2>
+
+  <h2 class="numeric-value">
+    <span>Fastest route:</span>
+    <span class="number">{{ total_minutes }}</span>
+    <span class="unit">min</span>
+  </h2>
+
   <p class="route-summary">
-    <span class="numeric-value"><span class="number">{{ steps|length }}</span><span class="unit">road{{ 's' if steps|length != 1 }}</span></span>
+    <span class="numeric-value">
+      <span class="number">{{ steps|length }}</span>
+      <span class="unit">road{{ 's' if steps|length != 1 }}</span>
+    </span>
+
     <span class="summary-separator">&middot;</span>
-    <span class="numeric-value"><span class="number">{{ total_km }}</span><span class="unit">km</span></span>
+
+    <span class="numeric-value">
+      <span class="number">{{ total_km }}</span>
+      <span class="unit">km</span>
+    </span>
+
     <span class="summary-separator">&middot;</span>
+
     <span>driving</span>
-    <span class="numeric-value"><span class="number">{{ drive_minutes }}</span><span class="unit">min</span></span>
-    {% if delay_minutes %}<span class="summary-separator">&middot;</span><span>checkpoint delay</span><span class="numeric-value"><span class="number">{{ delay_minutes }}</span><span class="unit">min</span></span>{% else %}<span class="summary-separator">&middot;</span><span>no active checkpoints on this route</span>{% endif %}
+
+    <span class="numeric-value">
+      <span class="number">{{ drive_minutes }}</span>
+      <span class="unit">min</span>
+    </span>
+
+    {% if delay_minutes %}
+      <span class="summary-separator">&middot;</span>
+      <span>checkpoint delay</span>
+      <span class="numeric-value">
+        <span class="number">{{ delay_minutes }}</span>
+        <span class="unit">min</span>
+      </span>
+    {% else %}
+      <span class="summary-separator">&middot;</span>
+      <span>no active checkpoints on this route</span>
+    {% endif %}
   </p>
-  <div class="table-wrap"><table>
-    <tr><th class="route-step">Step</th><th>From</th><th>To</th><th class="numeric-cell">Distance</th><th class="numeric-cell">Driving time</th><th>Active checkpoints</th></tr>
-    {% for s in steps %}
-    <tr>
-      <td class="route-step">{{ loop.index }}</td><td>{{ s.from }}</td><td>{{ s.to }}</td><td class="numeric-cell"><span class="numeric-value"><span class="number">{{ s.km }}</span><span class="unit">km</span></span></td><td class="numeric-cell"><span class="numeric-value"><span class="number">{{ s.drive }}</span><span class="unit">min</span></span></td>
-      <td>{% if s.checkpoints %}{% for c in s.checkpoints %}{{ c.description }} (<span class="numeric-value"><span class="number">{{ c.delay_minutes }}</span><span class="unit">min</span></span>){% if not loop.last %}<br>{% endif %}{% endfor %}{% else %}None{% endif %}</td>
-    </tr>
-    {% endfor %}
-  </table></div>
+
+  <div class="table-wrap">
+    <table>
+      <tr>
+        <th class="route-step">Step</th>
+        <th>From</th>
+        <th>To</th>
+        <th class="numeric-cell">Distance</th>
+        <th class="numeric-cell">Driving time</th>
+        <th>Active checkpoints</th>
+      </tr>
+
+      {% for s in steps %}
+      <tr>
+        <td class="route-step">{{ loop.index }}</td>
+        <td>{{ s.from }}</td>
+        <td>{{ s.to }}</td>
+
+        <td class="numeric-cell">
+          <span class="numeric-value">
+            <span class="number">{{ s.km }}</span>
+            <span class="unit">km</span>
+          </span>
+        </td>
+
+        <td class="numeric-cell">
+          <span class="numeric-value">
+            <span class="number">{{ s.drive }}</span>
+            <span class="unit">min</span>
+          </span>
+        </td>
+
+        <td>
+          {% if s.checkpoints %}
+            {% for c in s.checkpoints %}
+              {{ c.description }}
+              (<span class="numeric-value">
+                <span class="number">{{ c.delay_minutes }}</span>
+                <span class="unit">min</span>
+              </span>)
+              {% if not loop.last %}<br>{% endif %}
+            {% endfor %}
+          {% else %}
+            None
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+
+    </table>
+  </div>
 </section>
 {% endif %}
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+  const options = document.querySelectorAll(
+    "#intersection-options option"
+  );
+
+  const locations = Array.from(options).map(option => ({
+    name: option.value,
+    id: option.dataset.id
+  }));
+
+  function connectSearch(inputId, hiddenId) {
+    const input = document.getElementById(inputId);
+    const hidden = document.getElementById(hiddenId);
+
+    if (!input || !hidden) return;
+
+    function updateSelectedLocation() {
+      const typedName = input.value.trim().toLowerCase();
+
+      const match = locations.find(location =>
+        location.name.toLowerCase() === typedName
+      );
+
+      hidden.value = match ? match.id : "";
+    }
+
+    input.addEventListener("input", updateSelectedLocation);
+    input.addEventListener("change", updateSelectedLocation);
+  }
+
+  connectSearch("start-search", "start-id");
+  connectSearch("destination-search", "end-id");
+
+  const form = document.getElementById("route-search-form");
+
+  if (form) {
+    form.addEventListener("submit", function (event) {
+
+      const startId = document.getElementById("start-id").value;
+      const endId = document.getElementById("end-id").value;
+
+      if (!startId || !endId) {
+        event.preventDefault();
+        alert("Please select valid intersections from the suggestions.");
+        return;
+      }
+
+      if (startId === endId) {
+        event.preventDefault();
+        alert("Start and destination must be different.");
+      }
+
+    });
+  }
+
+});
+</script>
+
 {% endblock %}
